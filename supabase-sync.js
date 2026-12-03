@@ -195,6 +195,7 @@
       const sessions_ever = (function () { try { return Number(localStorage.getItem('koinzal_sessions_ever') || 0); } catch (e) { return 0; } })();
       const themes_owned = Engine.ThemeManager.getOwned().length;
       const frame = Engine.FrameManager.getActive();
+      const frames_owned = Engine.FrameManager.getOwned().filter(id => id !== 'none').length;
       const games_played_ever = (function () { try { return (JSON.parse(localStorage.getItem('koinzal_games_played_ever') || '[]')).length; } catch (e) { return 0; } })();
       const recordKeys = [
         'snake_best', 'tetris_best', '2048_best', 'flappy_best', 'simon_best', 'pong_wins',
@@ -208,7 +209,7 @@
       try {
         const { error } = await supa.from('public_stats').upsert({
           id: this.user.id, name, avatar_url: avatar, level, xp, achievements, records,
-          coins_total, playtime_seconds, sessions_ever, themes_owned, games_played_ever, frame,
+          coins_total, playtime_seconds, sessions_ever, themes_owned, games_played_ever, frame, frames_owned,
           updated_at: new Date().toISOString()
         });
         if (error) console.error('[koinzal] pushPublicStats failed:', error);

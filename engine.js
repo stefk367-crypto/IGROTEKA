@@ -646,7 +646,7 @@ const PERMANENT_QUESTS = [
   { id: 'p_games6',     desc: 'Зіграти у 6 різних ігор за весь час',   xp: 120,  coins: 40,  target: 6,    type: 'uniqueGamesEver' },
   { id: 'p_games13',    desc: 'Спробувати всі 13 ігор порталу',        xp: 360,  coins: 100, target: 13,   type: 'uniqueGamesEver' },
   { id: 'p_sessions50', desc: 'Зіграти 50 раундів за весь час',        xp: 135,  coins: 40,  target: 50,   type: 'sessionsEver' },
-  { id: 'p_sessions200',desc: 'Зіграти 200 раундів за весь час',       xp: 400,  coins: 110, target: 200,  type: 'sessionsEver' },
+  { id: 'p_sessions200',desc: 'Зіграти 200 раундів за весь час',       xp: 800,  coins: 110, target: 200,  type: 'sessionsEver' },
   { id: 'p_play1h',     desc: 'Провести 1 годину в грі',               xp: 90,   coins: 25,  target: 3600, type: 'playtimeSeconds' },
   { id: 'p_play10h',    desc: 'Провести 10 годин в грі',               xp: 540,  coins: 150, target: 36000,type: 'playtimeSeconds' },
   { id: 'p_level25',    desc: 'Досягти 25 рівня',                      xp: 270,  coins: 70,  target: 25,   type: 'level' },
