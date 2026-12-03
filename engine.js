@@ -647,7 +647,22 @@ const PERMANENT_QUESTS = [
   { id: 'p_level50',    desc: 'Досягти 50 рівня',                      xp: 880,  coins: 180, target: 50,   type: 'level' },
   { id: 'p_level100',   desc: 'Досягти 100 рівня',                     xp: 2240, coins: 350, target: 100,  type: 'level' },
   { id: 'p_achieve10',  desc: 'Розблокувати 10 досягнень',             xp: 540,  coins: 130, target: 10,   type: 'achievementsEver' },
-  { id: 'p_achieve25',  desc: 'Розблокувати 25 досягнень',             xp: 1210, coins: 260, target: 25,   type: 'achievementsEver' }
+  { id: 'p_achieve25',  desc: 'Розблокувати 25 досягнень',             xp: 1210, coins: 260, target: 25,   type: 'achievementsEver' },
+
+  // ---- Нові завдання: інші механіки, не просто "більше того ж самого" ----
+  { id: 'p_themes5',    desc: 'Зібрати 5 тем оформлення',              xp: 160,  coins: 70,  target: 5,    type: 'themesOwned' },
+  { id: 'p_themes15',   desc: 'Зібрати 15 тем оформлення',             xp: 520,  coins: 220, target: 15,   type: 'themesOwned' },
+  { id: 'p_frames3',    desc: 'Зібрати 3 рамки профілю',               xp: 140,  coins: 60,  target: 3,    type: 'framesOwned' },
+  { id: 'p_frames6',    desc: 'Зібрати всі 6 рамок профілю',           xp: 480,  coins: 200, target: 6,    type: 'framesOwned' },
+  { id: 'p_streak7',    desc: 'Заходити 7 днів поспіль',               xp: 180,  coins: 80,  target: 7,    type: 'dailyStreak' },
+  { id: 'p_streak30',   desc: 'Заходити 30 днів поспіль',              xp: 900,  coins: 350, target: 30,   type: 'dailyStreak' },
+  { id: 'p_booster3',   desc: 'Купити XP-бустер ×2 тричі',             xp: 220,  coins: 0,   target: 3,    type: 'boosterUses' },
+  { id: 'p_exchange5',  desc: 'Обміняти монети на XP 5 разів',         xp: 260,  coins: 0,   target: 5,    type: 'exchangeCount' },
+  { id: 'p_rec_snake',  desc: 'Набрати 150+ очок у Snake за раунд',    xp: 200,  coins: 90,  target: 150,  type: 'record', key: 'snake_best' },
+  { id: 'p_rec_tetris', desc: 'Набрати 8000+ очок у Tetris за раунд',  xp: 350,  coins: 150, target: 8000, type: 'record', key: 'tetris_best' },
+  { id: 'p_rec_flappy', desc: 'Пролетіти 40+ труб у Flappy за раз',    xp: 300,  coins: 130, target: 40,   type: 'record', key: 'flappy_best' },
+  { id: 'p_wins_pong',  desc: 'Виграти у Pong 10 разів',               xp: 260,  coins: 110, target: 10,   type: 'record', key: 'pong_wins' },
+  { id: 'p_wins_mines', desc: 'Виграти у Сапера 10 разів',             xp: 260,  coins: 110, target: 10,   type: 'record', key: 'minesweeper_wins' }
 ];
 
 const PermanentQuests = {
@@ -657,7 +672,10 @@ const PermanentQuests = {
     try { return JSON.parse(localStorage.getItem(this.KEY_CLAIMED) || '[]'); } catch (e) { return []; }
   },
 
-  _counterFor(type) {
+  // q — сам об'єкт завдання (а не лише type), бо тип 'record' читає
+  // довільний localStorage-ключ (q.key), заданий в самому завданні.
+  _counterFor(q) {
+    const type = q.type;
     if (type === 'coinsTotal') return CoinBank.getTotalEarned();
     if (type === 'sessionsEver') return safeNum('koinzal_sessions_ever');
     if (type === 'playtimeSeconds') return safeNum('koinzal_total_playtime_seconds');
@@ -666,15 +684,27 @@ const PermanentQuests = {
     if (type === 'uniqueGamesEver') {
       try { return (JSON.parse(localStorage.getItem('koinzal_games_played_ever') || '[]')).length; } catch (e) { return 0; }
     }
+    if (type === 'themesOwned') return ThemeManager.getOwned().length;
+    if (type === 'framesOwned') return FrameManager.getOwned().filter(id => id !== 'none').length;
+    if (type === 'dailyStreak') return DailyBonus.getStreak();
+    if (type === 'boosterUses') return safeNum('koinzal_booster_uses');
+    if (type === 'exchangeCount') return safeNum('koinzal_xp_exchange_count');
+    // Рекорд конкретної гри (tetris_best, snake_best, pong_wins, ...) —
+    // ці ключі вже існують і синкаються, 'key' задається в самому завданні.
+    if (type === 'record') return safeNum(q.key);
     return 0;
   },
 
   // Той самий розрахунок прогресу, але з готових чисел (наприклад,
   // із public_stats іншого гравця), без звернення до localStorage і
   // без поняття "claimed" — для публічного перегляду профілю (player.html).
+  // Для type:'record' бере значення з counters.records[q.key] (там же
+  // jsonb-поле 'records', яке вже показується в таблиці особистих рекордів).
   statusFrom(counters) {
     return PERMANENT_QUESTS.map(q => {
-      const raw = Number(counters[q.type]) || 0;
+      const raw = q.type === 'record'
+        ? Number((counters.records || {})[q.key]) || 0
+        : Number(counters[q.type]) || 0;
       const progress = Math.min(q.target, raw);
       return { ...q, progress, done: progress >= q.target };
     });
@@ -684,7 +714,7 @@ const PermanentQuests = {
   getStatus() {
     const claimed = this.getClaimed();
     return PERMANENT_QUESTS.map(q => {
-      const progress = Math.min(q.target, this._counterFor(q.type));
+      const progress = Math.min(q.target, this._counterFor(q));
       return { ...q, progress, done: progress >= q.target, claimed: claimed.includes(q.id) };
     });
   },
@@ -698,7 +728,7 @@ const PermanentQuests = {
     const toastLines = [];
     PERMANENT_QUESTS.forEach(q => {
       if (claimed.has(q.id)) return;
-      if (this._counterFor(q.type) >= q.target) {
+      if (this._counterFor(q) >= q.target) {
         LevelManager.addXp(q.xp);
         if (q.coins > 0) CoinBank.addSilent(q.coins);
         claimed.add(q.id);

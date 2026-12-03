@@ -99,7 +99,8 @@ async function waitForSupaReady(timeoutMs) {
   const permStatus = Engine.PermanentQuests.statusFrom({
     coinsTotal: p.coins_total, uniqueGamesEver: p.games_played_ever,
     sessionsEver: p.sessions_ever, playtimeSeconds: p.playtime_seconds,
-    level: p.level, achievementsEver: p.achievements
+    level: p.level, achievementsEver: p.achievements, themesOwned: p.themes_owned,
+    records: p.records
   });
   const permDone = permStatus.filter(q => q.done).length;
   const records = p.records || {};
