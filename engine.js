@@ -260,9 +260,14 @@ const FRAMES = {
   none:      { name: 'Без рамки',        css: 'transparent' },
   bronze:    { name: 'Бронзова рамка',   css: 'linear-gradient(135deg,#cd7f32,#8a5a2b)' },
   silver:    { name: 'Срібна рамка',     css: 'linear-gradient(135deg,#e6e6e6,#9a9a9a)' },
+  copper:    { name: 'Мідна рамка',      css: 'linear-gradient(135deg,#d98a4a,#8a4a1f)' },
   gold:      { name: 'Золота рамка',     css: 'linear-gradient(135deg,#ffd76a,#c9962f)' },
+  jade:      { name: 'Нефритова рамка',  css: 'linear-gradient(135deg,#4fd68c,#0f7a4a)' },
   emerald:   { name: 'Смарагдова рамка', css: 'linear-gradient(135deg,#6ee7b7,#1f9d6c)' },
+  sapphire:  { name: 'Сапфірова рамка',  css: 'linear-gradient(135deg,#5fa8ff,#1a4fb0)' },
   diamond:   { name: 'Діамантова рамка', css: 'linear-gradient(135deg,#8ff0ff,#3fa8c9)' },
+  ruby:      { name: 'Рубінова рамка',   css: 'linear-gradient(135deg,#ff5f7e,#a0102f)' },
+  opal:      { name: 'Опалова рамка',    css: 'linear-gradient(135deg,#eae6f5,#b6a8e0 50%,#f0d9ea)' },
   legendary: { name: 'Легендарна рамка', css: 'linear-gradient(135deg,#ff6bd6,#8f4bff 50%,#ffd76a)' }
 };
 
@@ -286,14 +291,21 @@ const LEVEL_REWARDS = {
   10:  { theme: 'crystal' },
   15:  { frame: 'silver' },
   20:  { theme: 'aurora' },
-  30:  { frame: 'gold', theme: 'storm' },
+  25:  { frame: 'copper' },
+  30:  { theme: 'storm' },
+  35:  { frame: 'gold' },
   40:  { theme: 'moonlight' },
-  50:  { frame: 'emerald', theme: 'phoenix' },
+  45:  { frame: 'jade' },
+  50:  { theme: 'phoenix' },
+  55:  { frame: 'emerald' },
   60:  { theme: 'galaxy' },
+  65:  { frame: 'sapphire' },
   70:  { theme: 'magma' },
   75:  { frame: 'diamond' },
   80:  { theme: 'platinum' },
+  85:  { frame: 'ruby' },
   90:  { theme: 'eternity' },
+  95:  { frame: 'opal' },
   100: { frame: 'legendary', theme: 'legend' }
 };
 
