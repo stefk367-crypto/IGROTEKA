@@ -902,7 +902,23 @@ const Achievements = {
   unlocked() { return ACHIEVEMENTS.filter(a => a.check()); },
   all() { return ACHIEVEMENTS; },
   // XP за розблоковане досягнення — окреме від монет джерело досвіду.
-  xpForAchievement(id) { return id === 'legend' ? 300 : 30; },
+  // XP за кожне досягнення — скальовано за складністю (раніше було
+  // плоско 30 / 300 за "legend", разом ~1620 XP на всі 45 — крапля
+  // в морі на фоні 131 250 XP до 100 рівня). Тепер разом ~5755 XP.
+  ACH_XP: {
+    first_coins: 50, night_owl: 100, early_bird: 75, boosted: 90,
+    streak3: 125, snake_50: 95, flappy_10: 75, simon_5: 95, saver: 100,
+    '2048_tile': 250, moles_30: 125, collector: 75, frame_collector: 100, level10: 110,
+    minesweeper_win: 100, perfect_day: 70, rich: 135, arkanoid_win: 90,
+    platformer_win: 90, bulk_trader: 150, pong_5wins: 210, puzzle15_win: 100,
+    streak7: 350, snake_100: 150, flappy_25: 135, simon_10: 175,
+    spaceshooter_150: 125, tetris_2000: 150, all_rounder: 200, exchanger: 150,
+    tried_all: 200, tycoon: 250, memory_fast: 250, minesweeper_5wins: 350,
+    exclusive_themes: 500, streak14: 550, pong_10wins: 350, tetris_5000: 400,
+    collector_all: 330, perfect_week: 340, streak30: 750, level50: 1000,
+    legendary_frame: 5000, level100: 10000, legend: 10000
+  },
+  xpForAchievement(id) { return this.ACH_XP[id] || 40; },
   getGranted() {
     try { return JSON.parse(localStorage.getItem(this.KEY_GRANTED) || '[]'); } catch (e) { return []; }
   },
