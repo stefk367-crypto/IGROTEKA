@@ -664,8 +664,9 @@ const PERMANENT_QUESTS = [
   // ---- Нові завдання: інші механіки, не просто "більше того ж самого" ----
   { id: 'p_themes5',    desc: 'Зібрати 5 тем оформлення',              xp: 160,  coins: 70,  target: 5,    type: 'themesOwned' },
   { id: 'p_themes15',   desc: 'Зібрати 15 тем оформлення',             xp: 520,  coins: 220, target: 15,   type: 'themesOwned' },
-  { id: 'p_frames3',    desc: 'Зібрати 3 рамки профілю',               xp: 140,  coins: 60,  target: 3,    type: 'framesOwned' },
-  { id: 'p_frames6',    desc: 'Зібрати всі 6 рамок профілю',           xp: 480,  coins: 200, target: 6,    type: 'framesOwned' },
+  { id: 'p_frames5',    desc: 'Зібрати 5 рамок профілю',               xp: 170,  coins: 70,  target: 5,    type: 'framesOwned' },
+  { id: 'p_frames8',    desc: 'Зібрати 8 рамок профілю',               xp: 480,  coins: 180, target: 8,    type: 'framesOwned' },
+  { id: 'p_frames11',   desc: 'Зібрати всі 11 рамок профілю',          xp: 1100, coins: 350, target: 11,   type: 'framesOwned' },
   { id: 'p_streak7',    desc: 'Заходити 7 днів поспіль',               xp: 180,  coins: 80,  target: 7,    type: 'dailyStreak' },
   { id: 'p_streak30',   desc: 'Заходити 30 днів поспіль',              xp: 900,  coins: 350, target: 30,   type: 'dailyStreak' },
   { id: 'p_booster3',   desc: 'Купити XP-бустер ×2 тричі',             xp: 220,  coins: 0,   target: 3,    type: 'boosterUses' },
