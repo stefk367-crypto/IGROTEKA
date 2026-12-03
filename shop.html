@@ -100,6 +100,12 @@
 
   <div class="grid" id="grid"></div>
 
+  <header style="margin-top:48px;">
+    <h1 style="font-size:24px;">🎨 Ексклюзивні теми за рівень</h1>
+    <p class="subtitle">Ці теми не продаються за монети — видаються автоматично, коли досягаєш потрібного рівня. Тут їх теж можна обрати.</p>
+  </header>
+  <div class="grid" id="exclusiveGrid"></div>
+
   <div class="endgame-panel" id="endgamePanel">
     <h2>🔄 Обмін монет на досвід</h2>
     <p class="endgame-sub">Монети можна витратити не лише на теми — обміняй їх на XP або на тимчасовий бустер.</p>
@@ -179,6 +185,7 @@ function render() {
         Engine.ThemeManager.setActive(id);
         toast(`Тему «${theme.name}» застосовано`);
         render();
+        renderExclusive();
         return;
       }
       if (Engine.CoinBank.spend(theme.price)) {
@@ -187,6 +194,7 @@ function render() {
         toast(`Куплено й застосовано «${theme.name}»`);
         refreshBalance();
         render();
+        renderExclusive();
       } else {
         toast('Недостатньо монет');
       }
@@ -196,8 +204,63 @@ function render() {
   });
 }
 
+// Рівень, на якому видається кожна ексклюзивна тема — шукаємо зворотнім
+// проходом по LEVEL_REWARDS (там ключ — рівень, значення — { theme: id }).
+function levelForExclusiveTheme(id) {
+  for (const [lvl, r] of Object.entries(Engine.LEVEL_REWARDS)) {
+    if (r.theme === id) return Number(lvl);
+  }
+  return null;
+}
+
+function renderExclusive() {
+  const exclusiveGrid = document.getElementById('exclusiveGrid');
+  exclusiveGrid.innerHTML = '';
+  const owned = Engine.ThemeManager.getOwned();
+  const active = Engine.ThemeManager.getActive();
+
+  Object.entries(Engine.EXCLUSIVE_THEMES).forEach(([id, theme]) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const isOwned = owned.includes(id);
+    const isActive = active === id;
+    const neededLevel = levelForExclusiveTheme(id);
+
+    let btnClass = 'locked', btnLabel = `Рівень ${neededLevel}`;
+    if (isOwned) {
+      btnClass = isActive ? 'owned active' : 'owned';
+      btnLabel = isActive ? 'Активна' : 'Обрати';
+    }
+
+    card.innerHTML = `
+      <div class="swatches">
+        <span class="swatch" style="background:${theme.cyan}"></span>
+        <span class="swatch" style="background:${theme.magenta}"></span>
+        <span class="swatch" style="background:${theme.yellow}"></span>
+      </div>
+      <h2 class="theme-name">${theme.name}</h2>
+      <p class="theme-price">${isOwned ? 'Нагорода за рівень' : `Відкриється на рівні ${neededLevel}`}</p>
+      <button class="buy-btn ${btnClass}" ${isActive || !isOwned ? 'disabled' : ''}>${btnLabel}</button>
+    `;
+
+    if (isOwned) {
+      card.querySelector('button').addEventListener('click', () => {
+        if (isActive) return;
+        Engine.ThemeManager.setActive(id);
+        toast(`Тему «${theme.name}» застосовано`);
+        renderExclusive();
+        render();
+      });
+    }
+
+    exclusiveGrid.appendChild(card);
+  });
+}
+
 refreshBalance();
 render();
+renderExclusive();
 
 const BOOST_PRICE = 150;
 
