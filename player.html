@@ -32,6 +32,12 @@
   .p-avatar img { width: 100%; height: 100%; object-fit: cover; }
   .p-name { font-family: var(--font-display); font-weight: 800; font-size: 20px; }
   .p-level { font-family: var(--font-display); font-weight: 700; font-size: 13px; color: var(--magenta); margin-top: 2px; }
+  .p-head { align-items: flex-start; flex-wrap: wrap; }
+  .p-progress { flex: 1 1 100%; margin-top: 14px; }
+  .p-progress .bar-line { font-family: var(--font-display); font-weight: 700; font-size: 12.5px; margin-bottom: 6px; }
+  .p-progress .bar-track { height: 10px; border-radius: 999px; background: var(--paper-alt, #f0e8d4); overflow: hidden; }
+  .p-progress .bar-fill { height: 100%; border-radius: 999px; background: var(--magenta); transition: width .4s ease; }
+  .p-progress .bar-sub { font-size: 11.5px; color: #7a6b52; margin-top: 6px; }
 
   h2.section-title { font-family: var(--font-display); font-weight: 800; font-size: 17px; margin: 0 0 12px; }
 
@@ -96,6 +102,7 @@ async function waitForSupaReady(timeoutMs) {
   if (!p) { content.innerHTML = '<div class="empty-note">Гравця не знайдено.</div>'; return; }
 
   const rank = Engine.LevelManager.getRank(p.level);
+  const prog = Engine.LevelManager.getProgress(p.xp || 0);
   const permStatus = Engine.PermanentQuests.statusFrom({
     coinsTotal: p.coins_total, uniqueGamesEver: p.games_played_ever,
     sessionsEver: p.sessions_ever, playtimeSeconds: p.playtime_seconds,
@@ -118,6 +125,11 @@ async function waitForSupaReady(timeoutMs) {
       <div>
         <div class="p-name">${Engine.escapeHtml(p.name || 'Гравець')}</div>
         <div class="p-level">${rank.icon} ${rank.name} · рівень ${p.level}</div>
+      </div>
+      <div class="p-progress">
+        <div class="bar-line">${prog.rewardsOver ? `${prog.xp} XP всього` : `${prog.xpIntoLevel} / ${prog.xpForNext} XP до наступного рівня`}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round((prog.rewardsOver ? 1 : prog.progress) * 100)}%"></div></div>
+        <div class="bar-sub">${prog.rewardsOver ? 'Максимум нагород досягнуто (100 рівень)' : `За наступний рівень — бонус +${Engine.LevelManager.rewardForLevel(prog.level + 1)} монет.`}</div>
       </div>
     </div>
     <div class="panel">
