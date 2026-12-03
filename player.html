@@ -24,20 +24,38 @@
     box-shadow: 0 10px 0 -4px rgba(0,0,0,0.18), 0 14px 24px -10px rgba(0,0,0,0.45);
     padding: 26px; margin-bottom: 22px;
   }
-  .p-head { display: flex; align-items: center; gap: 16px; }
-  .p-avatar {
-    width: 64px; height: 64px; border-radius: 50%; overflow: hidden; flex: 0 0 auto;
-    background: var(--bg-panel); display: flex; align-items: center; justify-content: center; font-size: 30px;
-  }
-  .p-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .p-head { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
   .p-name { font-family: var(--font-display); font-weight: 800; font-size: 20px; }
-  .p-level { font-family: var(--font-display); font-weight: 700; font-size: 13px; color: var(--magenta); margin-top: 2px; }
-  .p-head { align-items: flex-start; flex-wrap: wrap; }
-  .p-progress { flex: 1 1 100%; margin-top: 14px; }
-  .p-progress .bar-line { font-family: var(--font-display); font-weight: 700; font-size: 12.5px; margin-bottom: 6px; }
-  .p-progress .bar-track { height: 10px; border-radius: 999px; background: var(--paper-alt, #f0e8d4); overflow: hidden; }
-  .p-progress .bar-fill { height: 100%; border-radius: 999px; background: var(--magenta); transition: width .4s ease; }
-  .p-progress .bar-sub { font-size: 11.5px; color: #7a6b52; margin-top: 6px; }
+
+  .ring-wrap { position: relative; width: 148px; height: 148px; flex: 0 0 auto; }
+  .ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring-track { fill: none; stroke: var(--paper-alt); stroke-width: 12; }
+  .ring-fill { fill: none; stroke: var(--magenta); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 0.4s ease; }
+  .ring-avatar {
+    position: absolute; inset: 15px; border-radius: 50%; overflow: hidden; z-index: 1;
+    background: var(--bg-panel); display: flex; align-items: center; justify-content: center; font-size: 38px;
+  }
+  .ring-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .level-badge {
+    position: absolute; right: -2px; bottom: -2px; z-index: 2;
+    width: 38px; height: 38px; border-radius: 50%; background: var(--magenta); color: #fff;
+    border: 3px solid var(--paper); display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 800; font-size: 14px;
+  }
+  .ring-frame {
+    position: absolute; inset: -9px; border-radius: 50%; z-index: 0;
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #fff calc(100% - 9px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #fff calc(100% - 9px));
+  }
+  .ring-wrap svg, .ring-label { position: relative; z-index: 1; }
+
+  .level-info { flex: 1; min-width: 200px; }
+  .rank-tag {
+    display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-display); font-weight: 700;
+    font-size: 12.5px; background: var(--bg-panel); color: var(--text); padding: 4px 10px; border-radius: 999px; margin-bottom: 8px;
+  }
+  .level-info .xp-line { font-family: var(--font-display); font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+  .level-info .xp-sub { font-size: 13px; color: #6b6050; line-height: 1.5; }
 
   h2.section-title { font-family: var(--font-display); font-weight: 800; font-size: 17px; margin: 0 0 12px; }
 
@@ -119,17 +137,26 @@ async function waitForSupaReady(timeoutMs) {
     return `<div class="record-row ${empty ? 'empty' : ''}"><span class="rec-name">${meta.name}</span><span class="rec-val">${display}</span></div>`;
   }).join('');
 
+  const frame = Engine.FRAMES[p.frame] || Engine.FRAMES.none;
+  const ringR = 52, ringCirc = 2 * Math.PI * ringR;
+  const ringOffset = ringCirc * (1 - (prog.rewardsOver ? 1 : prog.progress));
+
   content.innerHTML = `
     <div class="panel p-head">
-      <div class="p-avatar">${Engine.safeAvatarImg(p.avatar_url) || '👤'}</div>
-      <div>
-        <div class="p-name">${Engine.escapeHtml(p.name || 'Гравець')}</div>
-        <div class="p-level">${rank.icon} ${rank.name} · рівень ${p.level}</div>
+      <div class="ring-wrap">
+        <div class="ring-frame" style="background:${frame.css}"></div>
+        <svg viewBox="0 0 120 120">
+          <circle class="ring-track" cx="60" cy="60" r="${ringR}"></circle>
+          <circle class="ring-fill" cx="60" cy="60" r="${ringR}" style="stroke-dasharray:${ringCirc};stroke-dashoffset:${ringOffset}"></circle>
+        </svg>
+        <div class="ring-avatar">${Engine.safeAvatarImg(p.avatar_url) || '👤'}</div>
+        <div class="level-badge">${p.level}</div>
       </div>
-      <div class="p-progress">
-        <div class="bar-line">${prog.rewardsOver ? `${prog.xp} XP всього` : `${prog.xpIntoLevel} / ${prog.xpForNext} XP до наступного рівня`}</div>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.round((prog.rewardsOver ? 1 : prog.progress) * 100)}%"></div></div>
-        <div class="bar-sub">${prog.rewardsOver ? 'Максимум нагород досягнуто (100 рівень)' : `За наступний рівень — бонус +${Engine.LevelManager.rewardForLevel(prog.level + 1)} монет.`}</div>
+      <div class="level-info">
+        <div class="p-name">${Engine.escapeHtml(p.name || 'Гравець')}</div>
+        <div class="rank-tag">${rank.icon} ${rank.name}</div>
+        <div class="xp-line">${prog.rewardsOver ? `${prog.xp} XP всього` : `${prog.xpIntoLevel} / ${prog.xpForNext} XP до наступного рівня`}</div>
+        <div class="xp-sub">${prog.rewardsOver ? 'Максимум нагород досягнуто (100 рівень)' : `За наступний рівень — бонус +${Engine.LevelManager.rewardForLevel(prog.level + 1)} монет.`}</div>
       </div>
     </div>
     <div class="panel">
