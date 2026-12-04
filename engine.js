@@ -681,8 +681,26 @@ const PERMANENT_QUESTS = [
 const PermanentQuests = {
   KEY_CLAIMED: 'koinzal_perm_quests_claimed',
 
+  // Мапа id -> {xp, coins}, скільки вже фактично виплачено за це завдання.
+  // Старий формат (масив id без сум) мігрується: вважаємо, що виплачено
+  // 0 — тобто при зміні балансу такі завдання довиплатять повну поточну
+  // нагороду один раз (так само, як з ачивками, тільки тут не знаємо
+  // попередніх сум, тож безпечніше взяти повну суму, ніж нічого не дати).
+  getClaimedMap() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(this.KEY_CLAIMED) || '{}');
+      if (Array.isArray(raw)) {
+        const map = {};
+        raw.forEach(id => { map[id] = { xp: 0, coins: 0 }; });
+        return map;
+      }
+      return (raw && typeof raw === 'object') ? raw : {};
+    } catch (e) { return {}; }
+  },
+  // Сумісність: раніше getClaimed() повертав масив id — лишаємо для
+  // getStatus(), який питає лише "чи виконано", без сум.
   getClaimed() {
-    try { return JSON.parse(localStorage.getItem(this.KEY_CLAIMED) || '[]'); } catch (e) { return []; }
+    return Object.keys(this.getClaimedMap());
   },
 
   // q — сам об'єкт завдання (а не лише type), бо тип 'record' читає
@@ -732,24 +750,34 @@ const PermanentQuests = {
     });
   },
 
-  // Перевіряє всі завдання й одразу видає нагороду за щойно виконані.
-  // Викликається на кожному завантаженні сторінки (як і ачивки) —
-  // claimed-список локальний для пристрою, тому повторний виклик
-  // ніколи не видає нагороду за те саме завдання двічі.
+  // Перевіряє всі завдання й видає нагороду за щойно виконані, а для вже
+  // виконаних — довиплачує різницю, якщо баланс (xp/coins) відтоді зріс.
+  // Викликається на кожному завантаженні сторінки (як і ачивки).
   checkAndClaim() {
-    const claimed = new Set(this.getClaimed());
+    const map = this.getClaimedMap();
     const toastLines = [];
     PERMANENT_QUESTS.forEach(q => {
-      if (claimed.has(q.id)) return;
-      if (this._counterFor(q) >= q.target) {
+      const done = this._counterFor(q) >= q.target;
+      const already = map[q.id];
+      if (!done) return;
+      if (!already) {
         LevelManager.addXp(q.xp);
         if (q.coins > 0) CoinBank.addSilent(q.coins);
-        claimed.add(q.id);
+        map[q.id] = { xp: q.xp, coins: q.coins };
         toastLines.push(`🏁 ${q.desc} · +${q.xp} XP${q.coins ? ' · +' + q.coins + '🪙' : ''}`);
+      } else {
+        const xpDiff = q.xp - (already.xp || 0);
+        const coinsDiff = q.coins - (already.coins || 0);
+        if (xpDiff > 0 || coinsDiff > 0) {
+          if (xpDiff > 0) LevelManager.addXp(xpDiff);
+          if (coinsDiff > 0) CoinBank.addSilent(coinsDiff);
+          map[q.id] = { xp: q.xp, coins: q.coins };
+          toastLines.push(`🏁 ${q.desc} (довиплата) · +${xpDiff} XP${coinsDiff ? ' · +' + coinsDiff + '🪙' : ''}`);
+        }
       }
     });
     if (toastLines.length) {
-      try { localStorage.setItem(this.KEY_CLAIMED, JSON.stringify(Array.from(claimed))); } catch (e) {}
+      try { localStorage.setItem(this.KEY_CLAIMED, JSON.stringify(map)); } catch (e) {}
       showToast(toastLines);
     }
     return toastLines;
