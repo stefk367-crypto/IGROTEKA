@@ -275,6 +275,7 @@ function render() {
 }
 
 window.addEventListener('keydown', e => {
+  if (e.repeat) return; // не рахуємо авто-повтор клавіші як нове натискання
   switch (e.key) {
     case 'ArrowLeft': case 'a': case 'A': move('left'); e.preventDefault(); break;
     case 'ArrowRight': case 'd': case 'D': move('right'); e.preventDefault(); break;
