@@ -196,6 +196,11 @@
       const themes_owned = Engine.ThemeManager.getOwned().length;
       const frame = Engine.FrameManager.getActive();
       const frames_owned = Engine.FrameManager.getOwned().filter(id => id !== 'none').length;
+      const coins_now = Engine.CoinBank.get();
+      const coins_spent = Engine.CoinBank.getTotalSpent();
+      const daily_streak = Engine.DailyBonus.getStreak();
+      const booster_uses = safeNum('koinzal_booster_uses');
+      const exchange_count = safeNum('koinzal_xp_exchange_count');
       const games_played_ever = (function () { try { return (JSON.parse(localStorage.getItem('koinzal_games_played_ever') || '[]')).length; } catch (e) { return 0; } })();
       const recordKeys = [
         'snake_best', 'tetris_best', '2048_best', 'flappy_best', 'simon_best', 'pong_wins',
@@ -210,6 +215,7 @@
         const { error } = await supa.from('public_stats').upsert({
           id: this.user.id, name, avatar_url: avatar, level, xp, achievements, records,
           coins_total, playtime_seconds, sessions_ever, themes_owned, games_played_ever, frame, frames_owned,
+          coins_now, coins_spent, daily_streak, booster_uses, exchange_count,
           updated_at: new Date().toISOString()
         });
         if (error) console.error('[koinzal] pushPublicStats failed:', error);
@@ -225,6 +231,10 @@
     // офлайн/не залогінений/помилка мережі — тоді виклик на боці гри сам
     // підставляє локально пораховане значення як запасний варіант.
     async submitGameResult(game, metrics) {
+      // Раунд щойно завершився (локальні лічильники/рекорди вже оновлені
+      // кожною грою до цього виклику) — переперевіряємо ачивки/квести
+      // прямо зараз, а не чекаємо наступного перезавантаження сторінки.
+      if (window.Engine) Engine.checkRewards();
       if (!supa || !this.user) return null;
       try {
         const { data: { session } } = await supa.auth.getSession();

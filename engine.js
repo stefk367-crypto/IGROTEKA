@@ -1008,21 +1008,21 @@ function showToast(messages) {
   });
 }
 
-// На кожному завантаженні сторінки — перевіряємо нові досягнення й
-// одразу нараховуємо XP (включно заднім числом за вже наявні).
-(function grantAchievementXpOnLoad() {
+// Перевіряє нові досягнення й постійні завдання, нараховує XP/монети за
+// щойно виконані (включно із заднім числом, якщо баланс змінився).
+// Викликається і тут одразу при завантаженні сторінки, і додатково
+// після КОЖНОГО завершення раунду (з supabase-sync.js) — бо інакше під
+// час довгої сесії без перезавантаження сторінки (типу Саймона, де
+// граєш раунд за раундом) нова ачивка "лежить" аж до наступного заходу.
+function checkRewards() {
   const newly = Achievements.grantXp();
   if (newly.length) {
     showToast(newly.map(it => `${it.icon || '🏆'} ${it.name} · +${it.xp} XP`));
     DailyMissions.addAchievements(newly.length);
   }
-})();
-
-// Постійні завдання перевіряються так само на кожному завантаженні —
-// окремим тостом, щоб не змішуватись із ачивками.
-(function checkPermanentQuestsOnLoad() {
   PermanentQuests.checkAndClaim();
-})();
+}
+checkRewards();
 
 // Заднім числом видає рамки/ексклюзивні теми за рівні, які гравець
 // пройшов ДО того, як ці нагороди з'явилися в LEVEL_REWARDS.
@@ -1199,4 +1199,4 @@ const PlayTime = {
   }, TICK_SECONDS * 1000);
 })();
 
-window.Engine = { SoundFX, Particles, ScreenShake, Loop, lerp, clamp, aabb, escapeHtml, safeAvatarImg, mountMuteButton, mountFullscreenButton, mountCoinBadge, CoinBank, THEMES, EXCLUSIVE_THEMES, ThemeManager, FRAMES, FrameManager, LEVEL_REWARDS, DailyBonus, DailyMissions, PermanentQuests, Achievements, LevelManager, XpBooster, XpExchange, RewardsBadge, PlayTime };
+window.Engine = { SoundFX, Particles, ScreenShake, Loop, lerp, clamp, aabb, escapeHtml, safeAvatarImg, mountMuteButton, mountFullscreenButton, mountCoinBadge, CoinBank, THEMES, EXCLUSIVE_THEMES, ThemeManager, FRAMES, FrameManager, LEVEL_REWARDS, DailyBonus, DailyMissions, PermanentQuests, Achievements, LevelManager, XpBooster, XpExchange, RewardsBadge, PlayTime, checkRewards };
