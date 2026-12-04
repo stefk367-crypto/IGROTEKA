@@ -640,30 +640,30 @@ const DailyMissions = {
    за весь час гри на основі довічної статистики (монети/час/ігри/
    рівень), яка й так синхронізується між пристроями. ---------- */
 const PERMANENT_QUESTS = [
-  { id: 'p_coins300',   desc: 'Заробити 300 монет за весь час',        xp: 75,   coins: 20,  target: 300,  type: 'coinsTotal' },
-  { id: 'p_coins1000',  desc: 'Заробити 1000 монет за весь час',       xp: 180,  coins: 60,  target: 1000, type: 'coinsTotal' },
-  { id: 'p_coins3000',  desc: 'Заробити 3000 монет за весь час',       xp: 450,  coins: 150, target: 3000, type: 'coinsTotal' },
+  { id: 'p_coins300',   desc: 'Заробити 300 монет за весь час',        xp: 100,  coins: 50,  target: 300,  type: 'coinsTotal' },
+  { id: 'p_coins1000',  desc: 'Заробити 1000 монет за весь час',       xp: 200,  coins: 300, target: 1000, type: 'coinsTotal' },
+  { id: 'p_coins3000',  desc: 'Заробити 3000 монет за весь час',       xp: 500,  coins: 500, target: 3000, type: 'coinsTotal' },
   { id: 'p_games6',     desc: 'Зіграти у 6 різних ігор за весь час',   xp: 120,  coins: 40,  target: 6,    type: 'uniqueGamesEver' },
-  { id: 'p_games13',    desc: 'Спробувати всі 13 ігор порталу',        xp: 360,  coins: 100, target: 13,   type: 'uniqueGamesEver' },
+  { id: 'p_games13',    desc: 'Спробувати всі 13 ігор порталу',        xp: 360,  coins: 250, target: 13,   type: 'uniqueGamesEver' },
   { id: 'p_sessions50', desc: 'Зіграти 50 раундів за весь час',        xp: 135,  coins: 40,  target: 50,   type: 'sessionsEver' },
   { id: 'p_sessions200',desc: 'Зіграти 200 раундів за весь час',       xp: 800,  coins: 110, target: 200,  type: 'sessionsEver' },
-  { id: 'p_play1h',     desc: 'Провести 1 годину в грі',               xp: 90,   coins: 25,  target: 3600, type: 'playtimeSeconds' },
-  { id: 'p_play10h',    desc: 'Провести 10 годин в грі',               xp: 540,  coins: 150, target: 36000,type: 'playtimeSeconds' },
-  { id: 'p_level25',    desc: 'Досягти 25 рівня',                      xp: 270,  coins: 70,  target: 25,   type: 'level' },
-  { id: 'p_coins6000',  desc: 'Заробити 6000 монет за весь час',       xp: 880,  coins: 250, target: 6000, type: 'coinsTotal' },
-  { id: 'p_coins12000', desc: 'Заробити 12000 монет за весь час',      xp: 1320, coins: 400, target: 12000,type: 'coinsTotal' },
+  { id: 'p_play1h',     desc: 'Провести 1 годину в грі',               xp: 350,  coins: 400, target: 3600, type: 'playtimeSeconds' },
+  { id: 'p_play10h',    desc: 'Провести 10 годин в грі',               xp: 540,  coins: 10000,target: 36000,type: 'playtimeSeconds' },
+  { id: 'p_level25',    desc: 'Досягти 25 рівня',                      xp: 350,  coins: 425, target: 25,   type: 'level' },
+  { id: 'p_coins6000',  desc: 'Заробити 6000 монет за весь час',       xp: 880,  coins: 2500,target: 6000, type: 'coinsTotal' },
+  { id: 'p_coins12000', desc: 'Заробити 12000 монет за весь час',      xp: 1320, coins: 5500,target: 12000,type: 'coinsTotal' },
   { id: 'p_sessions500',desc: 'Зіграти 500 раундів за весь час',       xp: 990,  coins: 200, target: 500,  type: 'sessionsEver' },
   { id: 'p_sessions1000',desc:'Зіграти 1000 раундів за весь час',      xp: 1960, coins: 350, target: 1000, type: 'sessionsEver' },
   { id: 'p_play25h',    desc: 'Провести 25 годин в грі',               xp: 1210, coins: 280, target: 90000,type: 'playtimeSeconds' },
   { id: 'p_play50h',    desc: 'Провести 50 годин в грі',               xp: 2520, coins: 450, target: 180000,type: 'playtimeSeconds' },
-  { id: 'p_level50',    desc: 'Досягти 50 рівня',                      xp: 880,  coins: 180, target: 50,   type: 'level' },
+  { id: 'p_level50',    desc: 'Досягти 50 рівня',                      xp: 880,  coins: 5000,target: 50,   type: 'level' },
   { id: 'p_level100',   desc: 'Досягти 100 рівня',                     xp: 2240, coins: 350, target: 100,  type: 'level' },
-  { id: 'p_achieve10',  desc: 'Розблокувати 10 досягнень',             xp: 540,  coins: 130, target: 10,   type: 'achievementsEver' },
-  { id: 'p_achieve25',  desc: 'Розблокувати 25 досягнень',             xp: 1210, coins: 260, target: 25,   type: 'achievementsEver' },
+  { id: 'p_achieve10',  desc: 'Розблокувати 10 досягнень',             xp: 540,  coins: 350, target: 10,   type: 'achievementsEver' },
+  { id: 'p_achieve25',  desc: 'Розблокувати 25 досягнень',             xp: 1210, coins: 500, target: 25,   type: 'achievementsEver' },
 
   // ---- Нові завдання: інші механіки, не просто "більше того ж самого" ----
-  { id: 'p_themes5',    desc: 'Зібрати 5 тем оформлення',              xp: 160,  coins: 70,  target: 5,    type: 'themesOwned' },
-  { id: 'p_themes15',   desc: 'Зібрати 15 тем оформлення',             xp: 520,  coins: 220, target: 15,   type: 'themesOwned' },
+  { id: 'p_themes5',    desc: 'Зібрати 5 тем оформлення',              xp: 160,  coins: 370, target: 5,    type: 'themesOwned' },
+  { id: 'p_themes15',   desc: 'Зібрати 15 тем оформлення',             xp: 520,  coins: 750, target: 15,   type: 'themesOwned' },
   { id: 'p_frames5',    desc: 'Зібрати 5 рамок профілю',               xp: 170,  coins: 70,  target: 5,    type: 'framesOwned' },
   { id: 'p_frames8',    desc: 'Зібрати 8 рамок профілю',               xp: 480,  coins: 180, target: 8,    type: 'framesOwned' },
   { id: 'p_frames11',   desc: 'Зібрати всі 11 рамок профілю',          xp: 1100, coins: 350, target: 11,   type: 'framesOwned' },
@@ -673,8 +673,8 @@ const PERMANENT_QUESTS = [
   { id: 'p_exchange5',  desc: 'Обміняти монети на XP 5 разів',         xp: 260,  coins: 0,   target: 5,    type: 'exchangeCount' },
   { id: 'p_rec_snake',  desc: 'Набрати 150+ очок у Snake за раунд',    xp: 200,  coins: 90,  target: 150,  type: 'record', key: 'snake_best' },
   { id: 'p_rec_tetris', desc: 'Набрати 8000+ очок у Tetris за раунд',  xp: 350,  coins: 150, target: 8000, type: 'record', key: 'tetris_best' },
-  { id: 'p_rec_flappy', desc: 'Пролетіти 40+ труб у Flappy за раз',    xp: 300,  coins: 130, target: 40,   type: 'record', key: 'flappy_best' },
-  { id: 'p_wins_pong',  desc: 'Виграти у Pong 10 разів',               xp: 260,  coins: 110, target: 10,   type: 'record', key: 'pong_wins' },
+  { id: 'p_rec_flappy', desc: 'Пролетіти 40+ труб у Flappy за раз',    xp: 300,  coins: 350, target: 40,   type: 'record', key: 'flappy_best' },
+  { id: 'p_wins_pong',  desc: 'Виграти у Pong 10 разів',               xp: 350,  coins: 200, target: 10,   type: 'record', key: 'pong_wins' },
   { id: 'p_wins_mines', desc: 'Виграти у Сапера 10 разів',             xp: 260,  coins: 110, target: 10,   type: 'record', key: 'minesweeper_wins' }
 ];
 
@@ -919,24 +919,39 @@ const Achievements = {
     legendary_frame: 5000, level100: 10000, legend: 10000
   },
   xpForAchievement(id) { return this.ACH_XP[id] || 40; },
-  getGranted() {
-    try { return JSON.parse(localStorage.getItem(this.KEY_GRANTED) || '[]'); } catch (e) { return []; }
+  // Мапа id -> скільки XP за нього вже нараховано. Старий формат (просто
+  // масив id, без сум) мігрується автоматично: вважаємо, що на момент
+  // отримання була стара плоска ставка (30, або 300 для 'legend').
+  getGrantedMap() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(this.KEY_GRANTED) || '{}');
+      if (Array.isArray(raw)) {
+        const map = {};
+        raw.forEach(id => { map[id] = id === 'legend' ? 300 : 30; });
+        return map;
+      }
+      return (raw && typeof raw === 'object') ? raw : {};
+    } catch (e) { return {}; }
   },
-  // Перевіряє всі розблоковані досягнення й нараховує XP за ті, що ще
-  // не враховані — це і є заднім числом для тих, хто мав їх до появи XP.
+  // Перевіряє всі розблоковані досягнення й нараховує різницю між тим,
+  // скільки XP вже отримано за кожне, і тим, скільки воно коштує зараз.
+  // Це і є "довидача" для тих, у кого ачивка вже була до зміни балансу —
+  // при наступному заході отримає тільки бракуючу частину, без дублів.
   grantXp() {
-    const grantedSet = new Set(this.getGranted());
+    const map = this.getGrantedMap();
     const newly = [];
     this.unlocked().forEach(a => {
-      if (!grantedSet.has(a.id)) {
-        const xp = this.xpForAchievement(a.id);
-        LevelManager.addXp(xp);
-        grantedSet.add(a.id);
-        newly.push({ id: a.id, name: a.name, icon: a.icon, xp });
+      const target = this.xpForAchievement(a.id);
+      const already = map[a.id] || 0;
+      if (target > already) {
+        const diff = target - already;
+        LevelManager.addXp(diff);
+        map[a.id] = target;
+        newly.push({ id: a.id, name: a.name, icon: a.icon, xp: diff });
       }
     });
     if (newly.length) {
-      try { localStorage.setItem(this.KEY_GRANTED, JSON.stringify(Array.from(grantedSet))); } catch (e) {}
+      try { localStorage.setItem(this.KEY_GRANTED, JSON.stringify(map)); } catch (e) {}
     }
     return newly;
   }
