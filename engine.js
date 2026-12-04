@@ -645,15 +645,15 @@ const PERMANENT_QUESTS = [
   { id: 'p_coins3000',  desc: 'Заробити 3000 монет за весь час',       xp: 500,  coins: 500, target: 3000, type: 'coinsTotal' },
   { id: 'p_games6',     desc: 'Зіграти у 6 різних ігор за весь час',   xp: 120,  coins: 40,  target: 6,    type: 'uniqueGamesEver' },
   { id: 'p_games13',    desc: 'Спробувати всі 13 ігор порталу',        xp: 360,  coins: 250, target: 13,   type: 'uniqueGamesEver' },
-  { id: 'p_sessions50', desc: 'Зіграти 50 раундів за весь час',        xp: 135,  coins: 40,  target: 50,   type: 'sessionsEver' },
-  { id: 'p_sessions200',desc: 'Зіграти 200 раундів за весь час',       xp: 800,  coins: 110, target: 200,  type: 'sessionsEver' },
+  { id: 'p_sessions50', desc: 'Зіграти 50 раундів за весь час',        xp: 275,  coins: 300, target: 50,   type: 'sessionsEver' },
+  { id: 'p_sessions200',desc: 'Зіграти 200 раундів за весь час',       xp: 800,  coins: 600, target: 200,  type: 'sessionsEver' },
   { id: 'p_play1h',     desc: 'Провести 1 годину в грі',               xp: 350,  coins: 400, target: 3600, type: 'playtimeSeconds' },
   { id: 'p_play10h',    desc: 'Провести 10 годин в грі',               xp: 540,  coins: 10000,target: 36000,type: 'playtimeSeconds' },
   { id: 'p_level25',    desc: 'Досягти 25 рівня',                      xp: 350,  coins: 425, target: 25,   type: 'level' },
   { id: 'p_coins6000',  desc: 'Заробити 6000 монет за весь час',       xp: 880,  coins: 2500,target: 6000, type: 'coinsTotal' },
   { id: 'p_coins12000', desc: 'Заробити 12000 монет за весь час',      xp: 1320, coins: 5500,target: 12000,type: 'coinsTotal' },
   { id: 'p_sessions500',desc: 'Зіграти 500 раундів за весь час',       xp: 990,  coins: 200, target: 500,  type: 'sessionsEver' },
-  { id: 'p_sessions1000',desc:'Зіграти 1000 раундів за весь час',      xp: 1960, coins: 350, target: 1000, type: 'sessionsEver' },
+  { id: 'p_sessions1000',desc:'Зіграти 1000 раундів за весь час',      xp: 1960, coins: 1500,target: 1000, type: 'sessionsEver' },
   { id: 'p_play25h',    desc: 'Провести 25 годин в грі',               xp: 1210, coins: 280, target: 90000,type: 'playtimeSeconds' },
   { id: 'p_play50h',    desc: 'Провести 50 годин в грі',               xp: 2520, coins: 450, target: 180000,type: 'playtimeSeconds' },
   { id: 'p_level50',    desc: 'Досягти 50 рівня',                      xp: 880,  coins: 5000,target: 50,   type: 'level' },
@@ -675,7 +675,7 @@ const PERMANENT_QUESTS = [
   { id: 'p_rec_tetris', desc: 'Набрати 8000+ очок у Tetris за раунд',  xp: 350,  coins: 150, target: 8000, type: 'record', key: 'tetris_best' },
   { id: 'p_rec_flappy', desc: 'Пролетіти 40+ труб у Flappy за раз',    xp: 300,  coins: 350, target: 40,   type: 'record', key: 'flappy_best' },
   { id: 'p_wins_pong',  desc: 'Виграти у Pong 10 разів',               xp: 350,  coins: 200, target: 10,   type: 'record', key: 'pong_wins' },
-  { id: 'p_wins_mines', desc: 'Виграти у Сапера 10 разів',             xp: 260,  coins: 110, target: 10,   type: 'record', key: 'minesweeper_wins' }
+  { id: 'p_wins_mines', desc: 'Виграти у Сапера 10 разів',             xp: 750,  coins: 500, target: 10,   type: 'record', key: 'minesweeper_wins' }
 ];
 
 const PermanentQuests = {
