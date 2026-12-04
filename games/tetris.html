@@ -281,9 +281,14 @@ function drawCell(c, x, y, color, alpha = 1) {
   c.globalAlpha = alpha;
   c.fillStyle = color;
   c.shadowColor = color;
-  c.shadowBlur = 6;
-  c.fillRect(x*CELL+1, y*CELL+1, CELL-2, CELL-2);
+  c.shadowBlur = 4;
+  // клетки рисуются встык (без зазора по краям), чтобы соседние клетки
+  // одной фигуры и заполненные линии выглядели сплошными
+  c.fillRect(x*CELL, y*CELL, CELL, CELL);
   c.shadowBlur = 0;
+  c.strokeStyle = 'rgba(0,0,0,0.28)';
+  c.lineWidth = 1;
+  c.strokeRect(x*CELL + 0.5, y*CELL + 0.5, CELL - 1, CELL - 1);
   c.globalAlpha = 1;
 }
 
