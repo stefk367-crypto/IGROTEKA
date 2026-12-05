@@ -43,6 +43,9 @@
     background: var(--yellow); border: none; color: #23180a; border-radius: 10px; cursor: pointer; margin-top: 10px;
   }
   .btn:hover { filter: brightness(1.08); }
+  .btn-secondary { background: #2f9a8f; color: #0a1f1c; }
+  .btn-secondary.active { background: #f0a93b; }
+  .btn-secondary:disabled { opacity: 0.35; cursor: not-allowed; filter: none; }
   .hint { margin-top: 18px; color: var(--text-dim); font-size: 13px; line-height: 1.7; }
 </style>
 </head>
@@ -56,9 +59,13 @@
   </div>
   <canvas id="board" width="420" height="420"></canvas>
   <div class="overlay-msg" id="msg"></div>
-  <button class="btn" id="startBtn">Нова гра</button>
+  <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+    <button class="btn" id="startBtn">Нова гра</button>
+    <button class="btn btn-secondary" id="undoBtn">⟲ Скасувати (2)</button>
+    <button class="btn btn-secondary" id="swapBtn">⇄ Обмін (2)</button>
+  </div>
 
-  <p class="hint">Керування: стрілки, WASD, або свайп пальцем. Зливай однакові плитки, дійди до 2048.</p>
+  <p class="hint">Керування: стрілки, WASD, або свайп пальцем. Зливай однакові плитки, дійди до 2048.<br>«Скасувати» повертає попередній хід (2 рази за гру). «Обмін» дозволяє поміняти місцями дві плитки (2 рази за гру) — тапни по першій, потім по другій.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -86,6 +93,8 @@ function tileColor(v) { return TILE_COLORS[v] || '#2f9a8f'; }
 function tileTextColor(v) { return v <= 4 ? '#3a2f22' : '#fbf6ea'; }
 
 let grid, score, best, anims, running, wonAnnounced;
+let history, undoCount, swapCount, swapMode, swapFirst, started;
+const MAX_UNDO = 2, MAX_SWAP = 2;
 
 best = 0;
 try { best = Number(localStorage.getItem('2048_best') || 0); } catch (e) {}
@@ -108,24 +117,108 @@ function spawnTile(isNew = true) {
   anims.push({ r, c, t: 0, type: 'spawn' });
 }
 
+function snapshot() { return { grid: grid.map(row => row.slice()), score }; }
+
+function pushHistory(snap) {
+  history.push(snap);
+  if (history.length > 50) history.shift();
+  updateActionButtons();
+}
+
+function updateActionButtons() {
+  const undoBtn = document.getElementById('undoBtn');
+  const swapBtn = document.getElementById('swapBtn');
+  undoBtn.textContent = `⟲ Скасувати (${undoCount})`;
+  undoBtn.disabled = !started || undoCount <= 0 || history.length === 0;
+  swapBtn.textContent = swapMode ? '✕ Скасувати обмін' : `⇄ Обмін (${swapCount})`;
+  swapBtn.classList.toggle('active', swapMode);
+  swapBtn.disabled = !started || (swapCount <= 0 && !swapMode);
+}
+
+function doUndo() {
+  if (!started || undoCount <= 0 || !history.length) return;
+  const prev = history.pop();
+  grid = prev.grid.map(row => row.slice());
+  score = prev.score;
+  undoCount--;
+  document.getElementById('score').textContent = score;
+  document.getElementById('msg').textContent = '';
+  swapMode = false; swapFirst = null;
+  // undo може повернути гру, що вже завершилась, назад у грабельний стан
+  running = true;
+  document.getElementById('startBtn').textContent = '⏹ Стоп';
+  sound.move();
+  updateActionButtons();
+  render();
+  checkGameState();
+}
+
+function toggleSwapMode() {
+  if (!started) return;
+  if (swapMode) {
+    swapMode = false; swapFirst = null;
+    document.getElementById('msg').textContent = '';
+  } else {
+    if (swapCount <= 0) return;
+    swapMode = true; swapFirst = null;
+    document.getElementById('msg').textContent = 'ОБМІН: ТАПНИ ПО ПЕРШІЙ ПЛИТЦІ';
+  }
+  updateActionButtons();
+}
+
+function handleBoardTap(clientX, clientY) {
+  if (!swapMode || !started) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width, scaleY = canvas.height / rect.height;
+  const x = (clientX - rect.left) * scaleX, y = (clientY - rect.top) * scaleY;
+  const c = Math.floor(x / CELL), r = Math.floor(y / CELL);
+  if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return;
+  if (!swapFirst) {
+    swapFirst = [r, c];
+    document.getElementById('msg').textContent = 'ОБМІН: ТАПНИ ПО ДРУГІЙ ПЛИТЦІ';
+    return;
+  }
+  const [r1, c1] = swapFirst;
+  if (r1 === r && c1 === c) {
+    swapFirst = null;
+    document.getElementById('msg').textContent = 'ОБМІН: ТАПНИ ПО ПЕРШІЙ ПЛИТЦІ';
+    return;
+  }
+  pushHistory(snapshot());
+  const tmp = grid[r1][c1]; grid[r1][c1] = grid[r][c]; grid[r][c] = tmp;
+  swapCount--;
+  swapMode = false; swapFirst = null;
+  running = true;
+  document.getElementById('startBtn').textContent = '⏹ Стоп';
+  document.getElementById('msg').textContent = '';
+  sound.move();
+  updateActionButtons();
+  render();
+  checkGameState();
+}
+
 function reset() {
   grid = emptyGrid();
   score = 0;
   wonAnnounced = false;
   anims = [];
+  history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; swapMode = false; swapFirst = null; started = true;
   document.getElementById('score').textContent = 0;
   document.getElementById('msg').textContent = '';
   spawnTile(); spawnTile();
   running = true;
   document.getElementById('startBtn').textContent = '⏹ Стоп';
+  updateActionButtons();
   render();
 }
 
 function stopGame() {
   if (!running) return;
   running = false;
+  swapMode = false; swapFirst = null;
   document.getElementById('msg').textContent = 'ГРА ЗУПИНЕНА';
   document.getElementById('startBtn').textContent = 'Нова гра';
+  updateActionButtons();
 }
 
 function cellCenter(r, c) { return { x: c*CELL + CELL/2, y: r*CELL + CELL/2 }; }
@@ -152,7 +245,8 @@ function slide(line) {
 }
 
 function move(dir) {
-  if (!running) return;
+  if (!running || swapMode) return;
+  const snap = snapshot();
   // dir: 'left','right','up','down'
   let moved = false;
   let totalGain = 0;
@@ -190,6 +284,7 @@ function move(dir) {
   }
 
   if (moved) {
+    pushHistory(snap);
     score += totalGain;
     document.getElementById('score').textContent = score;
     if (totalGain > 0) {
@@ -222,6 +317,8 @@ function checkGameState() {
   }
   if (!hasMoves()) {
     running = false;
+    swapMode = false; swapFirst = null;
+    updateActionButtons();
     document.getElementById('startBtn').textContent = 'Нова гра';
     sound.gameOver();
     const earned = Math.max(1, Math.floor(score / 50));
@@ -298,8 +395,15 @@ canvas.addEventListener('touchend', e => {
     if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
     else move(dy > 0 ? 'down' : 'up');
   }
+  // короткий тап (без свайпу) обробляється окремим 'click' — браузер сам згенерує його після touchend
   touchStart = null;
 }, { passive: true });
+
+// клік по дошці — вибір плиток у режимі обміну
+canvas.addEventListener('click', e => handleBoardTap(e.clientX, e.clientY));
+
+document.getElementById('undoBtn').addEventListener('click', doUndo);
+document.getElementById('swapBtn').addEventListener('click', toggleSwapMode);
 
 function initIdle() {
   grid = emptyGrid();
@@ -307,9 +411,11 @@ function initIdle() {
   wonAnnounced = false;
   anims = [];
   running = false;
+  history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; swapMode = false; swapFirst = null; started = false;
   document.getElementById('score').textContent = 0;
   document.getElementById('msg').textContent = '';
   document.getElementById('startBtn').textContent = 'Нова гра';
+  updateActionButtons();
   render();
 }
 
