@@ -228,13 +228,9 @@ function updateActionButtons() {
 }
 
 function grantRandomPowerup() {
-  const pick = Math.floor(Math.random() * 3);
-  let label;
-  if (pick === 0) { undoCount++; label = '⟲ Скасувати'; }
-  else if (pick === 1) { swapCount++; label = '⇄ Обмін'; }
-  else { deleteCount++; label = '🗑 Видалити'; }
+  undoCount++; swapCount++; deleteCount++;
   updateActionButtons();
-  document.getElementById('msg').textContent = `+1 ${label}! (${nextPowerupThreshold} очок)`;
+  document.getElementById('msg').textContent = `+1 до всіх павер-апів! (${nextPowerupThreshold} очок)`;
   sound.win();
   particles.burst(canvas.width/2, canvas.height - 20, '#f0c93b', 16, { speed: 2.4, life: 26 });
 }
