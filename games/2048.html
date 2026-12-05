@@ -88,7 +88,7 @@
       <div class="pu-tooltip">
         <div class="pu-tooltip-title">СКАСУВАТИ ХІД</div>
         <div class="pu-tooltip-sub" id="undoTipSub">Залишилось: 2</div>
-        <div class="pu-tooltip-flavor">+1 кожні 2000 очок</div>
+        <div class="pu-tooltip-flavor">+1 кожні 1000 очок</div>
       </div>
     </div>
     <div class="pu-wrap">
@@ -96,7 +96,7 @@
       <div class="pu-tooltip">
         <div class="pu-tooltip-title">ОБМІН ДВОХ ПЛИТОК</div>
         <div class="pu-tooltip-sub" id="swapTipSub">Залишилось: 2</div>
-        <div class="pu-tooltip-flavor">+1 кожні 2000 очок</div>
+        <div class="pu-tooltip-flavor">+1 кожні 1000 очок</div>
       </div>
     </div>
     <div class="pu-wrap">
@@ -104,7 +104,7 @@
       <div class="pu-tooltip">
         <div class="pu-tooltip-title">ВИДАЛИТИ ПЛИТКУ</div>
         <div class="pu-tooltip-sub" id="deleteTipSub">Залишилось: 1</div>
-        <div class="pu-tooltip-flavor">+1 кожні 2000 очок</div>
+        <div class="pu-tooltip-flavor">+1 кожні 1000 очок</div>
       </div>
     </div>
   </div>
@@ -134,7 +134,10 @@ const TILE_COLORS = {
   512: '#2f9a8f', 1024: '#f4ede0', 2048: '#f0c93b'
 };
 function tileColor(v) { return TILE_COLORS[v] || '#2f9a8f'; }
-function tileTextColor(v) { return v <= 4 ? '#3a2f22' : '#fbf6ea'; }
+// 1024 і 2048 використовують такий самий світлий фон, як 2 і 4 — їм теж потрібен темний текст,
+// інакше вийде майже білий напис на майже білому фоні (погано видно)
+const DARK_TEXT_VALUES = new Set([2, 4, 1024, 2048]);
+function tileTextColor(v) { return DARK_TEXT_VALUES.has(v) ? '#3a2f22' : '#fbf6ea'; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
 // ---------- Модель поля: плитки як об'єкти з id, щоб анімувати рух/злиття/появу ----------
@@ -147,7 +150,7 @@ let history, undoCount, swapCount, deleteCount, swapMode, swapFirst, deleteMode;
 let animStart = 0;
 let nextPowerupThreshold;
 const MAX_UNDO = 2, MAX_SWAP = 2, MAX_DELETE = 1;
-const POWERUP_SCORE_STEP = 2000;
+const POWERUP_SCORE_STEP = 1000;
 const ANIM_MS = 120, POP_MS = 140;
 
 const VECTORS = { left: {r:0,c:-1}, right: {r:0,c:1}, up: {r:-1,c:0}, down: {r:1,c:0} };
@@ -228,9 +231,13 @@ function updateActionButtons() {
 }
 
 function grantRandomPowerup() {
-  undoCount++; swapCount++; deleteCount++;
+  const pick = Math.floor(Math.random() * 3);
+  let label;
+  if (pick === 0) { undoCount++; label = '⟲ Скасувати'; }
+  else if (pick === 1) { swapCount++; label = '⇄ Обмін'; }
+  else { deleteCount++; label = '🗑 Видалити'; }
   updateActionButtons();
-  document.getElementById('msg').textContent = `+1 до всіх павер-апів! (${nextPowerupThreshold} очок)`;
+  document.getElementById('msg').textContent = `+1 ${label}! (${nextPowerupThreshold} очок)`;
   sound.win();
   particles.burst(canvas.width/2, canvas.height - 20, '#f0c93b', 16, { speed: 2.4, life: 26 });
 }
