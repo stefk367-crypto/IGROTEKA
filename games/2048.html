@@ -59,14 +59,15 @@
   </div>
   <canvas id="board" width="420" height="420"></canvas>
   <div class="overlay-msg" id="msg"></div>
-  <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+  <div>
     <button class="btn" id="startBtn">Нова гра</button>
+  </div>
+  <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:4px;">
     <button class="btn btn-secondary" id="undoBtn">⟲ Скасувати (2)</button>
-    <button class="btn btn-secondary" id="swapBtn">⇄ Обмін (2)</button>
-    <button class="btn btn-secondary" id="deleteBtn">🗑 Видалити (1)</button>
+    <button class="btn btn-secondary" id="swapBtn">⇄ Обмін (2)</button><button class="btn btn-secondary" id="deleteBtn">🗑 Видалити (1)</button>
   </div>
 
-  <p class="hint">Керування: стрілки, WASD, або свайп пальцем. Зливай однакові плитки, дійди до 2048.<br>«Скасувати» повертає попередній хід (2 рази за гру). «Обмін» міняє місцями дві плитки (2 рази за гру). «Видалити» прибирає з поля одну обрану плитку (1 раз за гру) — тапни кнопку, потім по плитці.</p>
+  <p class="hint">Керування: стрілки, WASD, або свайп пальцем. Зливай однакові плитки, дійди до 2048.<br>«Скасувати» повертає попередній хід. «Обмін» міняє місцями дві плитки. «Видалити» прибирає з поля одну обрану плитку — тапни кнопку, потім по плитці.<br>Кожні 2000 очок у грі даруємо +1 випадковий павер-ап.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -102,7 +103,9 @@ let nextId;
 let score, best, running, wonAnnounced, started;
 let history, undoCount, swapCount, deleteCount, swapMode, swapFirst, deleteMode;
 let animStart = 0;
+let nextPowerupThreshold;
 const MAX_UNDO = 2, MAX_SWAP = 2, MAX_DELETE = 1;
+const POWERUP_SCORE_STEP = 2000;
 const ANIM_MS = 120, POP_MS = 140;
 
 const VECTORS = { left: {r:0,c:-1}, right: {r:0,c:1}, up: {r:-1,c:0}, down: {r:1,c:0} };
@@ -173,6 +176,18 @@ function updateActionButtons() {
   deleteBtn.textContent = deleteMode ? '✕ Скасувати видалення' : `🗑 Видалити (${deleteCount})`;
   deleteBtn.classList.toggle('active', deleteMode);
   deleteBtn.disabled = !started || (deleteCount <= 0 && !deleteMode);
+}
+
+function grantRandomPowerup() {
+  const pick = Math.floor(Math.random() * 3);
+  let label;
+  if (pick === 0) { undoCount++; label = '⟲ Скасувати'; }
+  else if (pick === 1) { swapCount++; label = '⇄ Обмін'; }
+  else { deleteCount++; label = '🗑 Видалити'; }
+  updateActionButtons();
+  document.getElementById('msg').textContent = `+1 ${label}! (${nextPowerupThreshold} очок)`;
+  sound.win();
+  particles.burst(canvas.width/2, canvas.height - 20, '#f0c93b', 16, { speed: 2.4, life: 26 });
 }
 
 function doUndo() {
@@ -276,6 +291,7 @@ function reset() {
   board = emptyBoard(); tilesMap = {}; nextId = 1; ghosts = [];
   score = 0; wonAnnounced = false;
   history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; deleteCount = MAX_DELETE;
+  nextPowerupThreshold = POWERUP_SCORE_STEP;
   swapMode = false; swapFirst = null; deleteMode = false; started = true;
   document.getElementById('score').textContent = 0;
   document.getElementById('msg').textContent = '';
@@ -363,6 +379,10 @@ function move(dir) {
     best = score;
     try { localStorage.setItem('2048_best', best); } catch (e) {}
     document.getElementById('best').textContent = best;
+  }
+  while (score >= nextPowerupThreshold) {
+    grantRandomPowerup();
+    nextPowerupThreshold += POWERUP_SCORE_STEP;
   }
   spawnTile();
   animStart = performance.now();
@@ -510,6 +530,7 @@ function initIdle() {
   score = 0; wonAnnounced = false;
   running = false;
   history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; deleteCount = MAX_DELETE;
+  nextPowerupThreshold = POWERUP_SCORE_STEP;
   swapMode = false; swapFirst = null; deleteMode = false; started = false;
   document.getElementById('score').textContent = 0;
   document.getElementById('msg').textContent = '';
