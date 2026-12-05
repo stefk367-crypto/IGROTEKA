@@ -63,9 +63,10 @@
     <button class="btn" id="startBtn">Нова гра</button>
     <button class="btn btn-secondary" id="undoBtn">⟲ Скасувати (2)</button>
     <button class="btn btn-secondary" id="swapBtn">⇄ Обмін (2)</button>
+    <button class="btn btn-secondary" id="deleteBtn">🗑 Видалити (1)</button>
   </div>
 
-  <p class="hint">Керування: стрілки, WASD, або свайп пальцем. Зливай однакові плитки, дійди до 2048.<br>«Скасувати» повертає попередній хід (2 рази за гру). «Обмін» дозволяє поміняти місцями дві плитки (2 рази за гру) — тапни по першій, потім по другій.</p>
+  <p class="hint">Керування: стрілки, WASD, або свайп пальцем. Зливай однакові плитки, дійди до 2048.<br>«Скасувати» повертає попередній хід (2 рази за гру). «Обмін» міняє місцями дві плитки (2 рази за гру). «Видалити» прибирає з поля одну обрану плитку (1 раз за гру) — тапни кнопку, потім по плитці.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -91,33 +92,68 @@ const TILE_COLORS = {
 };
 function tileColor(v) { return TILE_COLORS[v] || '#2f9a8f'; }
 function tileTextColor(v) { return v <= 4 ? '#3a2f22' : '#fbf6ea'; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-let grid, score, best, anims, running, wonAnnounced;
-let history, undoCount, swapCount, swapMode, swapFirst, started;
-const MAX_UNDO = 2, MAX_SWAP = 2;
+// ---------- Модель поля: плитки як об'єкти з id, щоб анімувати рух/злиття/появу ----------
+let board;        // board[r][c] = tileId | null
+let tilesMap;      // id -> {id, value, r, c, prevR, prevC, isNew, justMerged}
+let ghosts;        // плитки, що щойно злились і їдуть "під низ" — лишаються тільки на час анімації
+let nextId;
+let score, best, running, wonAnnounced, started;
+let history, undoCount, swapCount, deleteCount, swapMode, swapFirst, deleteMode;
+let animStart = 0;
+const MAX_UNDO = 2, MAX_SWAP = 2, MAX_DELETE = 1;
+const ANIM_MS = 120, POP_MS = 140;
+
+const VECTORS = { left: {r:0,c:-1}, right: {r:0,c:1}, up: {r:-1,c:0}, down: {r:1,c:0} };
 
 best = 0;
 try { best = Number(localStorage.getItem('2048_best') || 0); } catch (e) {}
 document.getElementById('best').textContent = best;
 
-function emptyGrid() { return Array.from({length: SIZE}, () => Array(SIZE).fill(0)); }
+function emptyBoard() { return Array.from({length: SIZE}, () => Array(SIZE).fill(null)); }
+function withinBounds(r, c) { return r >= 0 && r < SIZE && c >= 0 && c < SIZE; }
+function cellTile(r, c) { return withinBounds(r, c) && board[r][c] != null ? tilesMap[board[r][c]] : null; }
+function cellCenter(r, c) { return { x: c*CELL + CELL/2, y: r*CELL + CELL/2 }; }
+
+function createTile(r, c, value, isNew) {
+  const t = { id: nextId++, value, r, c, prevR: r, prevC: c, isNew, justMerged: false };
+  tilesMap[t.id] = t;
+  board[r][c] = t.id;
+  return t;
+}
 
 function randomEmptyCell() {
   const empties = [];
-  for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (grid[r][c] === 0) empties.push([r,c]);
+  for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (board[r][c] == null) empties.push([r,c]);
   if (!empties.length) return null;
   return empties[Math.floor(Math.random() * empties.length)];
 }
 
-function spawnTile(isNew = true) {
+function spawnTile() {
   const cell = randomEmptyCell();
   if (!cell) return;
-  const [r, c] = cell;
-  grid[r][c] = Math.random() < 0.9 ? 2 : 4;
-  anims.push({ r, c, t: 0, type: 'spawn' });
+  createTile(cell[0], cell[1], Math.random() < 0.9 ? 2 : 4, true);
 }
 
-function snapshot() { return { grid: grid.map(row => row.slice()), score }; }
+function snapshotState() {
+  return {
+    tiles: Object.values(tilesMap).map(t => ({ id: t.id, value: t.value, r: t.r, c: t.c })),
+    nextId, score
+  };
+}
+
+function restoreState(snap) {
+  board = emptyBoard(); tilesMap = {};
+  snap.tiles.forEach(s => {
+    tilesMap[s.id] = { id: s.id, value: s.value, r: s.r, c: s.c, prevR: s.r, prevC: s.c, isNew: false, justMerged: false };
+    board[s.r][s.c] = s.id;
+  });
+  nextId = snap.nextId;
+  score = snap.score;
+  ghosts = [];
+  animStart = performance.now();
+}
 
 function pushHistory(snap) {
   history.push(snap);
@@ -128,28 +164,29 @@ function pushHistory(snap) {
 function updateActionButtons() {
   const undoBtn = document.getElementById('undoBtn');
   const swapBtn = document.getElementById('swapBtn');
+  const deleteBtn = document.getElementById('deleteBtn');
   undoBtn.textContent = `⟲ Скасувати (${undoCount})`;
   undoBtn.disabled = !started || undoCount <= 0 || history.length === 0;
   swapBtn.textContent = swapMode ? '✕ Скасувати обмін' : `⇄ Обмін (${swapCount})`;
   swapBtn.classList.toggle('active', swapMode);
   swapBtn.disabled = !started || (swapCount <= 0 && !swapMode);
+  deleteBtn.textContent = deleteMode ? '✕ Скасувати видалення' : `🗑 Видалити (${deleteCount})`;
+  deleteBtn.classList.toggle('active', deleteMode);
+  deleteBtn.disabled = !started || (deleteCount <= 0 && !deleteMode);
 }
 
 function doUndo() {
   if (!started || undoCount <= 0 || !history.length) return;
   const prev = history.pop();
-  grid = prev.grid.map(row => row.slice());
-  score = prev.score;
+  restoreState(prev);
   undoCount--;
   document.getElementById('score').textContent = score;
   document.getElementById('msg').textContent = '';
-  swapMode = false; swapFirst = null;
-  // undo може повернути гру, що вже завершилась, назад у грабельний стан
+  swapMode = false; swapFirst = null; deleteMode = false;
   running = true;
   document.getElementById('startBtn').textContent = '⏹ Стоп';
   sound.move();
   updateActionButtons();
-  render();
   checkGameState();
 }
 
@@ -160,19 +197,54 @@ function toggleSwapMode() {
     document.getElementById('msg').textContent = '';
   } else {
     if (swapCount <= 0) return;
+    deleteMode = false;
     swapMode = true; swapFirst = null;
     document.getElementById('msg').textContent = 'ОБМІН: ТАПНИ ПО ПЕРШІЙ ПЛИТЦІ';
   }
   updateActionButtons();
 }
 
+function toggleDeleteMode() {
+  if (!started) return;
+  if (deleteMode) {
+    deleteMode = false;
+    document.getElementById('msg').textContent = '';
+  } else {
+    if (deleteCount <= 0) return;
+    swapMode = false; swapFirst = null;
+    deleteMode = true;
+    document.getElementById('msg').textContent = 'ВИДАЛЕННЯ: ТАПНИ ПО ПЛИТЦІ, ЯКУ ПРИБРАТИ';
+  }
+  updateActionButtons();
+}
+
 function handleBoardTap(clientX, clientY) {
-  if (!swapMode || !started) return;
+  if (!started || (!swapMode && !deleteMode)) return;
   const rect = canvas.getBoundingClientRect();
   const scaleX = canvas.width / rect.width, scaleY = canvas.height / rect.height;
   const x = (clientX - rect.left) * scaleX, y = (clientY - rect.top) * scaleY;
   const c = Math.floor(x / CELL), r = Math.floor(y / CELL);
-  if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return;
+  if (!withinBounds(r, c)) return;
+
+  if (deleteMode) {
+    if (board[r][c] == null) return;
+    pushHistory(snapshotState());
+    delete tilesMap[board[r][c]];
+    board[r][c] = null;
+    deleteCount--;
+    deleteMode = false;
+    running = true;
+    document.getElementById('startBtn').textContent = '⏹ Стоп';
+    document.getElementById('msg').textContent = '';
+    sound.move();
+    const p = cellCenter(r, c);
+    particles.burst(p.x, p.y, '#ef6b52', 10, { speed: 2, life: 18 });
+    updateActionButtons();
+    checkGameState();
+    return;
+  }
+
+  // swapMode
   if (!swapFirst) {
     swapFirst = [r, c];
     document.getElementById('msg').textContent = 'ОБМІН: ТАПНИ ПО ДРУГІЙ ПЛИТЦІ';
@@ -184,140 +256,131 @@ function handleBoardTap(clientX, clientY) {
     document.getElementById('msg').textContent = 'ОБМІН: ТАПНИ ПО ПЕРШІЙ ПЛИТЦІ';
     return;
   }
-  pushHistory(snapshot());
-  const tmp = grid[r1][c1]; grid[r1][c1] = grid[r][c]; grid[r][c] = tmp;
+  pushHistory(snapshotState());
+  const id1 = board[r1][c1], id2 = board[r][c];
+  board[r1][c1] = id2; board[r][c] = id1;
+  if (id1 != null) { const t = tilesMap[id1]; t.prevR = t.r; t.prevC = t.c; t.r = r; t.c = c; t.isNew = false; t.justMerged = false; }
+  if (id2 != null) { const t = tilesMap[id2]; t.prevR = t.r; t.prevC = t.c; t.r = r1; t.c = c1; t.isNew = false; t.justMerged = false; }
   swapCount--;
   swapMode = false; swapFirst = null;
   running = true;
   document.getElementById('startBtn').textContent = '⏹ Стоп';
   document.getElementById('msg').textContent = '';
   sound.move();
+  animStart = performance.now();
   updateActionButtons();
-  render();
   checkGameState();
 }
 
 function reset() {
-  grid = emptyGrid();
-  score = 0;
-  wonAnnounced = false;
-  anims = [];
-  history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; swapMode = false; swapFirst = null; started = true;
+  board = emptyBoard(); tilesMap = {}; nextId = 1; ghosts = [];
+  score = 0; wonAnnounced = false;
+  history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; deleteCount = MAX_DELETE;
+  swapMode = false; swapFirst = null; deleteMode = false; started = true;
   document.getElementById('score').textContent = 0;
   document.getElementById('msg').textContent = '';
   spawnTile(); spawnTile();
   running = true;
   document.getElementById('startBtn').textContent = '⏹ Стоп';
+  animStart = performance.now();
   updateActionButtons();
-  render();
 }
 
 function stopGame() {
   if (!running) return;
   running = false;
-  swapMode = false; swapFirst = null;
+  swapMode = false; swapFirst = null; deleteMode = false;
   document.getElementById('msg').textContent = 'ГРА ЗУПИНЕНА';
   document.getElementById('startBtn').textContent = 'Нова гра';
   updateActionButtons();
 }
 
-function cellCenter(r, c) { return { x: c*CELL + CELL/2, y: r*CELL + CELL/2 }; }
+function buildTraversals(vector) {
+  const rows = [0,1,2,3], cols = [0,1,2,3];
+  if (vector.r === 1) rows.reverse();
+  if (vector.c === 1) cols.reverse();
+  return { rows, cols };
+}
 
-function slide(line) {
-  const vals = line.filter(v => v !== 0);
-  const merged = [];
-  const mergedFlags = [];
-  let gained = 0;
-  for (let i = 0; i < vals.length; i++) {
-    if (i < vals.length - 1 && vals[i] === vals[i+1]) {
-      const v = vals[i] * 2;
-      merged.push(v);
-      mergedFlags.push(true);
-      gained += v;
-      i++;
-    } else {
-      merged.push(vals[i]);
-      mergedFlags.push(false);
-    }
-  }
-  while (merged.length < SIZE) { merged.push(0); mergedFlags.push(false); }
-  return { merged, mergedFlags, gained };
+function findFarthestPosition(r, c, vector) {
+  let pr = r, pc = c, nr = r, nc = c;
+  do {
+    pr = nr; pc = nc;
+    nr = pr + vector.r; nc = pc + vector.c;
+  } while (withinBounds(nr, nc) && board[nr][nc] == null);
+  return { farthest: { r: pr, c: pc }, next: { r: nr, c: nc } };
 }
 
 function move(dir) {
-  if (!running || swapMode) return;
-  const snap = snapshot();
-  // dir: 'left','right','up','down'
-  let moved = false;
-  let totalGain = 0;
-  const mergedCells = [];
+  if (!running || swapMode || deleteMode) return;
+  const vector = VECTORS[dir];
+  Object.values(tilesMap).forEach(t => { t.prevR = t.r; t.prevC = t.c; t.justMerged = false; t.isNew = false; });
+  const snap = snapshotState();
+  const traversals = buildTraversals(vector);
+  let moved = false, totalGain = 0;
+  const mergePositions = [];
 
-  const getLine = (i, reverse) => {
-    const line = [];
-    for (let j = 0; j < SIZE; j++) {
-      const k = reverse ? SIZE - 1 - j : j;
-      line.push(dir === 'left' || dir === 'right' ? grid[i][k] : grid[k][i]);
-    }
-    return line;
-  };
-  const setLine = (i, line, reverse) => {
-    for (let j = 0; j < SIZE; j++) {
-      const k = reverse ? SIZE - 1 - j : j;
-      const v = line[j];
-      if (dir === 'left' || dir === 'right') {
-        if (grid[i][k] !== v) moved = true;
-        grid[i][k] = v;
+  traversals.rows.forEach(r => {
+    traversals.cols.forEach(c => {
+      const tile = cellTile(r, c);
+      if (!tile) return;
+      const pos = findFarthestPosition(tile.r, tile.c, vector);
+      const next = cellTile(pos.next.r, pos.next.c);
+      if (next && next.value === tile.value && !next.justMerged && next.id !== tile.id) {
+        board[tile.r][tile.c] = null;
+        tile.r = pos.next.r; tile.c = pos.next.c;
+        next.value *= 2;
+        next.justMerged = true;
+        totalGain += next.value;
+        mergePositions.push({ r: next.r, c: next.c, value: next.value });
+        moved = true;
+        delete tilesMap[tile.id];
+        ghosts.push(tile);
       } else {
-        if (grid[k][i] !== v) moved = true;
-        grid[k][i] = v;
+        if (pos.farthest.r !== tile.r || pos.farthest.c !== tile.c) moved = true;
+        board[tile.r][tile.c] = null;
+        tile.r = pos.farthest.r; tile.c = pos.farthest.c;
+        board[tile.r][tile.c] = tile.id;
       }
-    }
-  };
+    });
+  });
 
-  const reverse = dir === 'right' || dir === 'down';
+  if (!moved) return;
 
-  for (let i = 0; i < SIZE; i++) {
-    const line = getLine(i, reverse);
-    const { merged, gained } = slide(line);
-    totalGain += gained;
-    setLine(i, merged, reverse);
+  pushHistory(snap);
+  score += totalGain;
+  document.getElementById('score').textContent = score;
+  if (totalGain > 0) {
+    sound.coin();
+    mergePositions.forEach(m => {
+      const p = cellCenter(m.r, m.c);
+      particles.burst(p.x, p.y, tileColor(m.value), 6, { speed: 1.5, life: 14 });
+    });
+  } else {
+    sound.move();
   }
-
-  if (moved) {
-    pushHistory(snap);
-    score += totalGain;
-    document.getElementById('score').textContent = score;
-    if (totalGain > 0) {
-      sound.coin();
-      particles.burst(canvas.width/2, canvas.height/2, '#f0a93b', 6, {speed: 1.5, life: 14});
-    } else {
-      sound.move();
-    }
-    if (score > best) {
-      best = score;
-      try { localStorage.setItem('2048_best', best); } catch (e) {}
-      document.getElementById('best').textContent = best;
-    }
-    spawnTile();
-    render();
-    checkGameState();
+  if (score > best) {
+    best = score;
+    try { localStorage.setItem('2048_best', best); } catch (e) {}
+    document.getElementById('best').textContent = best;
   }
+  spawnTile();
+  animStart = performance.now();
+  checkGameState();
 }
 
 function checkGameState() {
   if (!wonAnnounced) {
-    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
-      if (grid[r][c] === 2048) {
-        wonAnnounced = true;
-        sound.win();
-        document.getElementById('msg').textContent = 'ВІТАЄМО! ПЛИТКУ 2048 ЗІБРАНО — МОЖНА ГРАТИ ДАЛІ';
-        try { localStorage.setItem('2048_tile_reached', '1'); } catch (e) {}
-      }
+    if (Object.values(tilesMap).some(t => t.value === 2048)) {
+      wonAnnounced = true;
+      sound.win();
+      document.getElementById('msg').textContent = 'ВІТАЄМО! ПЛИТКУ 2048 ЗІБРАНО — МОЖНА ГРАТИ ДАЛІ';
+      try { localStorage.setItem('2048_tile_reached', '1'); } catch (e) {}
     }
   }
   if (!hasMoves()) {
     running = false;
-    swapMode = false; swapFirst = null;
+    swapMode = false; swapFirst = null; deleteMode = false;
     updateActionButtons();
     document.getElementById('startBtn').textContent = 'Нова гра';
     sound.gameOver();
@@ -330,14 +393,34 @@ function checkGameState() {
 
 function hasMoves() {
   for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
-    if (grid[r][c] === 0) return true;
-    if (c < SIZE-1 && grid[r][c] === grid[r][c+1]) return true;
-    if (r < SIZE-1 && grid[r][c] === grid[r+1][c]) return true;
+    if (board[r][c] == null) return true;
+    const v = tilesMap[board[r][c]].value;
+    if (c < SIZE-1 && board[r][c+1] != null && tilesMap[board[r][c+1]].value === v) return true;
+    if (r < SIZE-1 && board[r+1][c] != null && tilesMap[board[r+1][c]].value === v) return true;
   }
   return false;
 }
 
-function render() {
+function drawTile(value, dr, dc, scale) {
+  const baseX = dc*CELL+PAD, baseY = dr*CELL+PAD, w = CELL-PAD*2, h = CELL-PAD*2;
+  const cx = baseX + w/2, cy = baseY + h/2;
+  const sw = w*scale, sh = h*scale;
+  const x = cx - sw/2, y = cy - sh/2;
+  ctx.fillStyle = tileColor(value);
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, sw, sh, 10); else ctx.rect(x, y, sw, sh);
+  ctx.fill();
+  if (scale > 0.5) {
+    ctx.fillStyle = tileTextColor(value);
+    ctx.font = `700 ${value >= 1000 ? 22 : 28}px 'Baloo 2', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(value, cx, cy+2);
+  }
+}
+
+function render(now) {
+  now = now || performance.now();
   ctx.fillStyle = '#0e2321';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -351,25 +434,41 @@ function render() {
     }
   }
 
-  for (let r = 0; r < SIZE; r++) {
-    for (let c = 0; c < SIZE; c++) {
-      const v = grid[r][c];
-      if (!v) continue;
-      const x = c*CELL+PAD, y = r*CELL+PAD, w = CELL-PAD*2, h = CELL-PAD*2;
-      ctx.fillStyle = tileColor(v);
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(x,y,w,h,10); else ctx.rect(x,y,w,h);
-      ctx.fill();
-      ctx.fillStyle = tileTextColor(v);
-      ctx.font = `700 ${v >= 1000 ? 22 : 28}px 'Baloo 2', sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(v, x+w/2, y+h/2+2);
+  const t = clamp((now - animStart) / ANIM_MS, 0, 1);
+  const ease = 1 - Math.pow(1-t, 3);
+
+  // плитки, що злились і "їдуть" під сусіда — зникають, коли ковзання завершене
+  if (t >= 1) ghosts.length = 0;
+  ghosts.forEach(g => {
+    const dr = g.prevR + (g.r-g.prevR)*ease, dc = g.prevC + (g.c-g.prevC)*ease;
+    drawTile(g.value, dr, dc, 1);
+  });
+
+  Object.values(tilesMap).forEach(tile => {
+    let dr, dc, scale = 1;
+    if (tile.isNew) {
+      dr = tile.r; dc = tile.c;
+      scale = 0.2 + 0.8*ease;
+    } else {
+      dr = tile.prevR + (tile.r-tile.prevR)*ease;
+      dc = tile.prevC + (tile.c-tile.prevC)*ease;
+      if (tile.justMerged) {
+        const popT = clamp((now - animStart - ANIM_MS) / POP_MS, 0, 1);
+        scale = 1 + 0.18*Math.sin(popT*Math.PI);
+      }
     }
-  }
+    drawTile(tile.value, dr, dc, scale);
+  });
 
   particles.draw(ctx);
 }
+
+function frameLoop(now) {
+  particles.update();
+  render(now);
+  requestAnimationFrame(frameLoop);
+}
+requestAnimationFrame(frameLoop);
 
 window.addEventListener('keydown', e => {
   if (e.repeat) return; // не рахуємо авто-повтор клавіші як нове натискання
@@ -399,24 +498,24 @@ canvas.addEventListener('touchend', e => {
   touchStart = null;
 }, { passive: true });
 
-// клік по дошці — вибір плиток у режимі обміну
+// клік по дошці — вибір плиток у режимі обміну/видалення
 canvas.addEventListener('click', e => handleBoardTap(e.clientX, e.clientY));
 
 document.getElementById('undoBtn').addEventListener('click', doUndo);
 document.getElementById('swapBtn').addEventListener('click', toggleSwapMode);
+document.getElementById('deleteBtn').addEventListener('click', toggleDeleteMode);
 
 function initIdle() {
-  grid = emptyGrid();
-  score = 0;
-  wonAnnounced = false;
-  anims = [];
+  board = emptyBoard(); tilesMap = {}; nextId = 1; ghosts = [];
+  score = 0; wonAnnounced = false;
   running = false;
-  history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; swapMode = false; swapFirst = null; started = false;
+  history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; deleteCount = MAX_DELETE;
+  swapMode = false; swapFirst = null; deleteMode = false; started = false;
   document.getElementById('score').textContent = 0;
   document.getElementById('msg').textContent = '';
   document.getElementById('startBtn').textContent = 'Нова гра';
+  animStart = performance.now();
   updateActionButtons();
-  render();
 }
 
 document.getElementById('startBtn').addEventListener('click', () => { if (running) stopGame(); else reset(); });
