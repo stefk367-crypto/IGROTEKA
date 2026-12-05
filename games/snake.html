@@ -17,17 +17,20 @@
     padding: 32px 20px 60px;
     text-align: center;
   }
-  .back {
-    display: inline-block;
-    font-family: var(--font-display);
-    font-size: 10px;
-    color: var(--text-dim);
-    margin-bottom: 24px;
-    border: 1px solid var(--line);
-    padding: 8px 12px;
-    border-radius: 3px;
+  .page-header {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    gap: 14px; margin-bottom: 22px;
   }
-  .back:hover { color: var(--cyan); border-color: var(--cyan); }
+  .page-header .back { justify-self: start; }
+  .page-header h1 { margin: 0; }
+  .back {
+    display: inline-flex; align-items: center; gap: 2px;
+    font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: 0.02em;
+    color: var(--text-dim); background: var(--bg-panel); border: 2px solid var(--line);
+    padding: 10px 18px; border-radius: 999px; text-decoration: none;
+    transition: border-color .15s ease, color .15s ease, transform .15s ease, background .15s ease;
+  }
+  .back:hover { color: var(--cyan); border-color: var(--cyan); background: var(--bg-panel-raised); transform: translateX(-2px); }
 
   h1 {
     font-family: var(--font-display);
@@ -106,8 +109,10 @@
 </head>
 <body>
 <div class="wrap">
-  <a class="back" href="../index.html">◂ ДО ЗАЛИ</a>
-  <h1 class="crt-flicker">ЗМІЙКА</h1>
+  <div class="page-header">
+    <a class="back" href="../index.html">◂ ДО ЗАЛИ</a>
+    <h1 class="crt-flicker">ЗМІЙКА</h1>
+  </div>
   <div class="status-row">
     <span id="score">РАХУНОК: 0</span>
     <span id="best">РЕКОРД: 0</span>
