@@ -98,7 +98,7 @@
       <div class="pu-tooltip">
         <div class="pu-tooltip-title">СКАСУВАТИ ХІД</div>
         <div class="pu-tooltip-sub" id="undoTipSub">Залишилось: 2</div>
-        <div class="pu-tooltip-flavor">+1 кожні 1000 очок</div>
+        <div class="pu-tooltip-flavor">+1 кожні 1000 · +1 всім кожні 2000 · +2 всім кожні 5000</div>
       </div>
     </div>
     <div class="pu-wrap">
@@ -106,7 +106,7 @@
       <div class="pu-tooltip">
         <div class="pu-tooltip-title">ОБМІН ДВОХ ПЛИТОК</div>
         <div class="pu-tooltip-sub" id="swapTipSub">Залишилось: 2</div>
-        <div class="pu-tooltip-flavor">+1 кожні 1000 очок</div>
+        <div class="pu-tooltip-flavor">+1 кожні 1000 · +1 всім кожні 2000 · +2 всім кожні 5000</div>
       </div>
     </div>
     <div class="pu-wrap">
@@ -114,7 +114,7 @@
       <div class="pu-tooltip">
         <div class="pu-tooltip-title">ВИДАЛИТИ ПЛИТКУ</div>
         <div class="pu-tooltip-sub" id="deleteTipSub">Залишилось: 1</div>
-        <div class="pu-tooltip-flavor">+1 кожні 1000 очок</div>
+        <div class="pu-tooltip-flavor">+1 кожні 1000 · +1 всім кожні 2000 · +2 всім кожні 5000</div>
       </div>
     </div>
   </div>
@@ -159,8 +159,12 @@ let score, best, running, wonAnnounced, started;
 let history, undoCount, swapCount, deleteCount, swapMode, swapFirst, deleteMode;
 let animStart = 0;
 let nextPowerupThreshold;
+let nextMidPowerupThreshold;
+let nextBigPowerupThreshold;
 const MAX_UNDO = 2, MAX_SWAP = 2, MAX_DELETE = 1;
 const POWERUP_SCORE_STEP = 1000;
+const MID_POWERUP_SCORE_STEP = 2000;
+const BIG_POWERUP_SCORE_STEP = 5000;
 const ANIM_MS = 120, POP_MS = 140;
 
 const VECTORS = { left: {r:0,c:-1}, right: {r:0,c:1}, up: {r:-1,c:0}, down: {r:1,c:0} };
@@ -250,6 +254,22 @@ function grantRandomPowerup() {
   document.getElementById('msg').textContent = `+1 ${label}! (${nextPowerupThreshold} очок)`;
   sound.win();
   particles.burst(canvas.width/2, canvas.height - 20, '#f0c93b', 16, { speed: 2.4, life: 26 });
+}
+
+function grantMidPowerup() {
+  undoCount++; swapCount++; deleteCount++;
+  updateActionButtons();
+  document.getElementById('msg').textContent = `+1 до всіх павер-апів! (${nextMidPowerupThreshold} очок)`;
+  sound.win();
+  particles.burst(canvas.width/2, canvas.height - 20, '#f0c93b', 18, { speed: 2.6, life: 28 });
+}
+
+function grantBigPowerup() {
+  undoCount += 2; swapCount += 2; deleteCount += 2;
+  updateActionButtons();
+  document.getElementById('msg').textContent = `+2 до всіх павер-апів! (${nextBigPowerupThreshold} очок)`;
+  sound.win();
+  particles.burst(canvas.width/2, canvas.height - 20, '#f0c93b', 24, { speed: 3, life: 30 });
 }
 
 function doUndo() {
@@ -354,6 +374,8 @@ function reset() {
   score = 0; wonAnnounced = false;
   history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; deleteCount = MAX_DELETE;
   nextPowerupThreshold = POWERUP_SCORE_STEP;
+  nextMidPowerupThreshold = MID_POWERUP_SCORE_STEP;
+  nextBigPowerupThreshold = BIG_POWERUP_SCORE_STEP;
   swapMode = false; swapFirst = null; deleteMode = false; started = true;
   document.getElementById('score').textContent = 0;
   document.getElementById('msg').textContent = '';
@@ -441,6 +463,14 @@ function move(dir) {
     best = score;
     try { localStorage.setItem('2048_best', best); } catch (e) {}
     document.getElementById('best').textContent = best;
+  }
+  while (score >= nextBigPowerupThreshold) {
+    grantBigPowerup();
+    nextBigPowerupThreshold += BIG_POWERUP_SCORE_STEP;
+  }
+  while (score >= nextMidPowerupThreshold) {
+    grantMidPowerup();
+    nextMidPowerupThreshold += MID_POWERUP_SCORE_STEP;
   }
   while (score >= nextPowerupThreshold) {
     grantRandomPowerup();
@@ -593,6 +623,8 @@ function initIdle() {
   running = false;
   history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; deleteCount = MAX_DELETE;
   nextPowerupThreshold = POWERUP_SCORE_STEP;
+  nextMidPowerupThreshold = MID_POWERUP_SCORE_STEP;
+  nextBigPowerupThreshold = BIG_POWERUP_SCORE_STEP;
   swapMode = false; swapFirst = null; deleteMode = false; started = false;
   document.getElementById('score').textContent = 0;
   document.getElementById('msg').textContent = '';
