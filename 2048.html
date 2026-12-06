@@ -12,12 +12,20 @@
 <link rel="stylesheet" href="../style.css">
 <style>
   .wrap { max-width: 520px; margin: 0 auto; padding: 32px 20px 60px; text-align: center; }
-  .back {
-    display: inline-block; font-family: var(--font-display); font-weight: 600; font-size: 12px;
-    color: var(--text-dim); margin-bottom: 24px; border: 1px solid var(--line);
-    padding: 8px 12px; border-radius: 8px;
+  .page-header {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    gap: 14px; margin-bottom: 22px;
   }
-  .back:hover { color: var(--yellow); border-color: var(--yellow); }
+  .page-header .back { justify-self: start; }
+  .page-header h1 { margin: 0; }
+  .back {
+    display: inline-flex; align-items: center; gap: 2px;
+    font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: 0.02em;
+    color: var(--text-dim); background: var(--bg-panel); border: 2px solid var(--line);
+    padding: 10px 18px; border-radius: 999px; text-decoration: none;
+    transition: border-color .15s ease, color .15s ease, transform .15s ease, background .15s ease;
+  }
+  .back:hover { color: var(--yellow); border-color: var(--yellow); background: var(--bg-panel-raised); transform: translateX(-2px); }
   h1 {
     font-family: var(--font-display); font-weight: 800; font-size: 30px;
     color: var(--text); margin: 0 0 6px;
@@ -71,8 +79,10 @@
 </head>
 <body>
 <div class="wrap">
-  <a class="back" href="../index.html">← До полиці</a>
-  <h1 class="crt-flicker">2048</h1>
+  <div class="page-header">
+    <a class="back" href="../index.html">← До полиці</a>
+    <h1 class="crt-flicker">2048</h1>
+  </div>
   <div class="status-row">
     <div class="status-box"><span class="label">РАХУНОК</span><span class="val" id="score">0</span></div>
     <div class="status-box"><span class="label">РЕКОРД</span><span class="val" id="best">0</span></div>
@@ -88,7 +98,7 @@
       <div class="pu-tooltip">
         <div class="pu-tooltip-title">СКАСУВАТИ ХІД</div>
         <div class="pu-tooltip-sub" id="undoTipSub">Залишилось: 2</div>
-        <div class="pu-tooltip-flavor">+1 кожні 2000 очок</div>
+        <div class="pu-tooltip-flavor">+1 кожні 1000 · +1 всім кожні 2000 · +2 всім кожні 5000</div>
       </div>
     </div>
     <div class="pu-wrap">
@@ -96,7 +106,7 @@
       <div class="pu-tooltip">
         <div class="pu-tooltip-title">ОБМІН ДВОХ ПЛИТОК</div>
         <div class="pu-tooltip-sub" id="swapTipSub">Залишилось: 2</div>
-        <div class="pu-tooltip-flavor">+1 кожні 2000 очок</div>
+        <div class="pu-tooltip-flavor">+1 кожні 1000 · +1 всім кожні 2000 · +2 всім кожні 5000</div>
       </div>
     </div>
     <div class="pu-wrap">
@@ -104,7 +114,7 @@
       <div class="pu-tooltip">
         <div class="pu-tooltip-title">ВИДАЛИТИ ПЛИТКУ</div>
         <div class="pu-tooltip-sub" id="deleteTipSub">Залишилось: 1</div>
-        <div class="pu-tooltip-flavor">+1 кожні 2000 очок</div>
+        <div class="pu-tooltip-flavor">+1 кожні 1000 · +1 всім кожні 2000 · +2 всім кожні 5000</div>
       </div>
     </div>
   </div>
@@ -145,12 +155,16 @@ let board;        // board[r][c] = tileId | null
 let tilesMap;      // id -> {id, value, r, c, prevR, prevC, isNew, justMerged}
 let ghosts;        // плитки, що щойно злились і їдуть "під низ" — лишаються тільки на час анімації
 let nextId;
-let score, best, running, wonAnnounced, started;
+let score, best, running, wonAnnounced, started, lastRewardedScore;
 let history, undoCount, swapCount, deleteCount, swapMode, swapFirst, deleteMode;
 let animStart = 0;
 let nextPowerupThreshold;
+let nextMidPowerupThreshold;
+let nextBigPowerupThreshold;
 const MAX_UNDO = 2, MAX_SWAP = 2, MAX_DELETE = 1;
-const POWERUP_SCORE_STEP = 2000;
+const POWERUP_SCORE_STEP = 1000;
+const MID_POWERUP_SCORE_STEP = 2000;
+const BIG_POWERUP_SCORE_STEP = 5000;
 const ANIM_MS = 120, POP_MS = 140;
 
 const VECTORS = { left: {r:0,c:-1}, right: {r:0,c:1}, up: {r:-1,c:0}, down: {r:1,c:0} };
@@ -230,12 +244,37 @@ function updateActionButtons() {
     deleteMode ? 'Тапни по плитці, яку прибрати' : 'Залишилось: ' + deleteCount;
 }
 
-function grantRandomPowerup() {
+// Усі три функції лише змінюють лічильники й записують, скільки чого видано,
+// у спільний лог (log). DOM/звук/партикли показуються ОДИН раз за весь хід —
+// див. flushPowerupGains() — інакше кілька порогів за один хід "затирали"
+// повідомлення одне одним, і було видно лише останнє.
+function grantRandomPowerup(log) {
+  const pick = Math.floor(Math.random() * 3);
+  if (pick === 0) { undoCount++; log.undo = (log.undo||0) + 1; }
+  else if (pick === 1) { swapCount++; log.swap = (log.swap||0) + 1; }
+  else { deleteCount++; log.delete = (log.delete||0) + 1; }
+}
+
+function grantMidPowerup(log) {
   undoCount++; swapCount++; deleteCount++;
+  log.undo = (log.undo||0) + 1; log.swap = (log.swap||0) + 1; log.delete = (log.delete||0) + 1;
+}
+
+function grantBigPowerup(log) {
+  undoCount += 2; swapCount += 2; deleteCount += 2;
+  log.undo = (log.undo||0) + 2; log.swap = (log.swap||0) + 2; log.delete = (log.delete||0) + 2;
+}
+
+function flushPowerupGains(log) {
+  if (!Object.keys(log).length) return;
+  const parts = [];
+  if (log.undo) parts.push(`+${log.undo} ⟲ Скасувати`);
+  if (log.swap) parts.push(`+${log.swap} ⇄ Обмін`);
+  if (log.delete) parts.push(`+${log.delete} 🗑 Видалити`);
   updateActionButtons();
-  document.getElementById('msg').textContent = `+1 до всіх павер-апів! (${nextPowerupThreshold} очок)`;
+  document.getElementById('msg').textContent = parts.join(', ') + '!';
   sound.win();
-  particles.burst(canvas.width/2, canvas.height - 20, '#f0c93b', 16, { speed: 2.4, life: 26 });
+  particles.burst(canvas.width/2, canvas.height - 20, '#f0c93b', 20, { speed: 2.8, life: 28 });
 }
 
 function doUndo() {
@@ -337,9 +376,11 @@ function handleBoardTap(clientX, clientY) {
 
 function reset() {
   board = emptyBoard(); tilesMap = {}; nextId = 1; ghosts = [];
-  score = 0; wonAnnounced = false;
+  score = 0; wonAnnounced = false; lastRewardedScore = 0;
   history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; deleteCount = MAX_DELETE;
   nextPowerupThreshold = POWERUP_SCORE_STEP;
+  nextMidPowerupThreshold = MID_POWERUP_SCORE_STEP;
+  nextBigPowerupThreshold = BIG_POWERUP_SCORE_STEP;
   swapMode = false; swapFirst = null; deleteMode = false; started = true;
   document.getElementById('score').textContent = 0;
   document.getElementById('msg').textContent = '';
@@ -428,10 +469,20 @@ function move(dir) {
     try { localStorage.setItem('2048_best', best); } catch (e) {}
     document.getElementById('best').textContent = best;
   }
+  const powerupLog = {};
+  while (score >= nextBigPowerupThreshold) {
+    grantBigPowerup(powerupLog);
+    nextBigPowerupThreshold += BIG_POWERUP_SCORE_STEP;
+  }
+  while (score >= nextMidPowerupThreshold) {
+    grantMidPowerup(powerupLog);
+    nextMidPowerupThreshold += MID_POWERUP_SCORE_STEP;
+  }
   while (score >= nextPowerupThreshold) {
-    grantRandomPowerup();
+    grantRandomPowerup(powerupLog);
     nextPowerupThreshold += POWERUP_SCORE_STEP;
   }
+  flushPowerupGains(powerupLog);
   spawnTile();
   animStart = performance.now();
   checkGameState();
@@ -452,7 +503,14 @@ function checkGameState() {
     updateActionButtons();
     document.getElementById('startBtn').textContent = 'Нова гра';
     sound.gameOver();
-    const earned = Math.max(1, Math.floor(score / 50));
+    // Undo/Обмін/Видалити можуть "оживити" гру після game over — гравець продовжує грати
+    // і згодом знову впирається у game over. Рахувати нагороду від ВСЬОГО рахунку щоразу
+    // означало б отримувати повну монетну нагороду по кілька разів за одну й ту саму сесію
+    // (і, як наслідок, аномальний приріст XP, який ловить анти-чит). Тому нагороджуємо лише
+    // за приріст рахунку з моменту останньої видачі.
+    const delta = Math.max(0, score - lastRewardedScore);
+    const earned = Math.max(1, Math.floor(delta / 50));
+    lastRewardedScore = score;
     (window.SupaSync ? SupaSync.submitGameResult('2048', { score }) : Promise.resolve(null))
       .then(confirmed => Engine.CoinBank.add(confirmed != null ? confirmed : earned));
     document.getElementById('msg').textContent = 'ГРУ ЗАВЕРШЕНО — ХІД НЕМОЖЛИВИЙ. РАХУНОК ' + score + ' · +' + earned + ' монет';
@@ -575,10 +633,12 @@ document.getElementById('deleteBtn').addEventListener('click', toggleDeleteMode)
 
 function initIdle() {
   board = emptyBoard(); tilesMap = {}; nextId = 1; ghosts = [];
-  score = 0; wonAnnounced = false;
+  score = 0; wonAnnounced = false; lastRewardedScore = 0;
   running = false;
   history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; deleteCount = MAX_DELETE;
   nextPowerupThreshold = POWERUP_SCORE_STEP;
+  nextMidPowerupThreshold = MID_POWERUP_SCORE_STEP;
+  nextBigPowerupThreshold = BIG_POWERUP_SCORE_STEP;
   swapMode = false; swapFirst = null; deleteMode = false; started = false;
   document.getElementById('score').textContent = 0;
   document.getElementById('msg').textContent = '';
