@@ -52,7 +52,20 @@
   .ring-wrap { position: relative; width: 148px; height: 148px; flex: 0 0 auto; }
   .ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
   .ring-track { fill: none; stroke: var(--paper-alt); stroke-width: 12; }
-  .ring-fill { fill: none; stroke: var(--magenta); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 0.4s ease; }
+  .ring-fill {
+    fill: none; stroke: url(#ringGradient); stroke-width: 12; stroke-linecap: round;
+    transition: stroke-dashoffset 0.6s cubic-bezier(.22,.9,.3,1);
+    filter: drop-shadow(0 0 6px rgba(240,60,140,0.45));
+  }
+  .xp-bar-track {
+    margin-top: 10px; height: 8px; border-radius: 999px; background: var(--paper-alt);
+    overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.15);
+  }
+  .xp-bar-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    transition: width 0.6s cubic-bezier(.22,.9,.3,1);
+  }
   .ring-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .ring-label .lvl-num { font-family: var(--font-display); font-weight: 800; font-size: 34px; line-height: 1; }
   .ring-label .lvl-tag { font-family: var(--font-display); font-weight: 700; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #6b6050; }
@@ -144,17 +157,46 @@
   /* Скіни та немонетні нагороди за рівень */
   .skins-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
   .skin-card {
-    background: var(--paper-alt); border-radius: 12px; padding: 12px; text-align: center;
-    border: 2px solid transparent; cursor: pointer; transition: border-color .15s ease, transform .15s ease;
+    position: relative; background: var(--paper-alt); border-radius: 14px; padding: 14px 10px; text-align: center;
+    border: 2px solid transparent; cursor: pointer;
+    transition: border-color .15s ease, transform .18s ease, box-shadow .18s ease;
   }
-  .skin-card:hover { transform: translateY(-2px); }
-  .skin-card.locked { cursor: default; opacity: 0.5; }
-  .skin-card.locked:hover { transform: none; }
-  .skin-card.active { border-color: var(--magenta); }
-  .skin-swatch { width: 44px; height: 44px; border-radius: 50%; margin: 0 auto 8px; border: 2px solid rgba(0,0,0,0.15); }
+  .skin-card:hover { transform: translateY(-3px); box-shadow: 0 10px 18px -8px rgba(0,0,0,0.35); }
+  .skin-card.locked { cursor: default; }
+  .skin-card.locked:hover { transform: none; box-shadow: none; }
+  .skin-card.locked .skin-swatch, .skin-card.locked .skin-name { opacity: 0.4; }
+  .skin-card.active {
+    border-color: var(--magenta);
+    box-shadow: 0 0 0 1px var(--magenta), 0 6px 16px -6px rgba(240,60,140,0.55);
+  }
+  .skin-swatch {
+    position: relative; width: 48px; height: 48px; border-radius: 50%; margin: 0 auto 9px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+  }
+  /* Для рамок показуємо саме КІЛЬЦЕ (як справжня рамка навколо аватарки),
+     а не суцільний закрашений кружок — так прев'ю чесно відповідає результату */
+  .skin-swatch.ring {
+    background: var(--paper-alt);
+  }
+  .skin-swatch.ring::before {
+    content: ''; position: absolute; inset: 0; border-radius: 50%; padding: 6px;
+    background: var(--swatch-bg);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+  }
+  .skin-lock {
+    position: absolute; top: 8px; right: 10px; font-size: 13px; opacity: 0.55;
+  }
   .skin-name { font-family: var(--font-display); font-weight: 700; font-size: 12.5px; }
-  .skin-state { font-size: 11px; color: #6b6050; margin-top: 3px; }
-  .skin-card.active .skin-state { color: var(--magenta); font-weight: 700; }
+  .skin-state {
+    font-size: 10.5px; color: #6b6050; margin-top: 4px; font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .skin-state.locked-tag {
+    display: inline-block; background: var(--paper); padding: 2px 8px; border-radius: 999px; margin-top: 5px;
+  }
+  .skin-card.active .skin-state { color: var(--magenta); }
+  .skin-card.active .skin-name::after { content: ' ✓'; color: var(--magenta); }
 </style>
 </head>
 <body>
@@ -170,6 +212,12 @@
     <div class="ring-wrap">
       <div class="ring-frame" id="ringFrame"></div>
       <svg viewBox="0 0 120 120">
+        <defs>
+          <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="var(--cyan)"></stop>
+            <stop offset="100%" stop-color="var(--magenta)"></stop>
+          </linearGradient>
+        </defs>
         <circle class="ring-track" cx="60" cy="60" r="52"></circle>
         <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="52"></circle>
       </svg>
@@ -179,6 +227,7 @@
     <div class="level-info">
       <div class="rank-tag" id="rankTag"></div>
       <div class="xp-line" id="xpLine">0 / 75 XP</div>
+      <div class="xp-bar-track"><div class="xp-bar-fill" id="xpBarFill" style="width:0%"></div></div>
       <div class="xp-sub" id="xpSub">Грай у будь-яку гру — монети, які ти заробляєш, одночасно йдуть у досвід.</div>
       <div id="capNote"></div>
       <div class="open-hint">Натисни, щоб побачити всі рівні й нагороди →</div>
@@ -311,7 +360,9 @@ function paintRingAvatar() {
   const ring = document.getElementById('ringFill');
   const r = 52, circ = 2 * Math.PI * r;
   ring.style.strokeDasharray = circ;
-  ring.style.strokeDashoffset = circ * (1 - (p.rewardsOver ? 1 : p.progress));
+  const progressPct = p.rewardsOver ? 1 : p.progress;
+  ring.style.strokeDashoffset = circ * (1 - progressPct);
+  document.getElementById('xpBarFill').style.width = (progressPct * 100) + '%';
 
   if (p.rewardsOver) {
     document.getElementById('xpSub').textContent = 'Рівень і далі росте з кожною грою — це вже просто для похвальби.';
@@ -347,10 +398,17 @@ function buildSkinsGrid() {
     const owned = it.kind === 'frame' ? ownedFrames.includes(it.id) : ownedThemes.includes(it.id);
     const active = it.kind === 'frame' ? activeFrame === it.id : activeTheme === it.id;
     const stateLabel = active ? 'Активна' : (owned ? 'Обрати' : `Рівень ${it.level}`);
+    const stateCls = (!owned && !active) ? 'skin-state locked-tag' : 'skin-state';
+    // рамки показуємо як справжнє кільце (прев'ю того, що буде навколо аватарки),
+    // теми лишаємо суцільним кружком кольорів — це палітра, а не рамка
+    const swatchHtml = it.kind === 'frame'
+      ? `<div class="skin-swatch ring" style="--swatch-bg:${it.swatch}"></div>`
+      : `<div class="skin-swatch" style="background:${it.swatch}"></div>`;
     return `<div class="skin-card ${owned ? 'owned' : 'locked'} ${active ? 'active' : ''}" data-kind="${it.kind}" data-id="${it.id}">
-      <div class="skin-swatch" style="background:${it.swatch}"></div>
+      ${!owned ? '<div class="skin-lock">🔒</div>' : ''}
+      ${swatchHtml}
       <div class="skin-name">${it.name}</div>
-      <div class="skin-state">${stateLabel}</div>
+      <div class="${stateCls}">${stateLabel}</div>
     </div>`;
   }
 
