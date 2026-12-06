@@ -40,6 +40,11 @@
   .cell.open { background: var(--paper); color: var(--ink); cursor: default; }
   .cell.mine { background: var(--magenta); }
   .cell.flag { color: var(--yellow); }
+  .cell.wrong-flag { position: relative; opacity: 0.55; }
+  .cell.wrong-flag::after {
+    content: '✗'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    color: #ff4d4d; font-size: 20px; font-weight: 900; text-shadow: 0 0 3px rgba(0,0,0,0.6);
+  }
   .overlay-msg { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--yellow); margin-top: 18px; min-height: 22px; }
   .btn {
     font-family: var(--font-display); font-weight: 700; font-size: 13px; padding: 11px 18px;
@@ -80,7 +85,7 @@ Engine.mountFullscreenButton(document.body);
 Engine.mountCoinBadge(document.body, '../');
 
 const ROWS = 10, COLS = 10, MINES = 12;
-let grid, revealedCount, running, flagsUsed, timer, seconds, started, minesPlaced;
+let grid, revealedCount, running, flagsUsed, timer, seconds, started, minesPlaced, revealed;
 
 function buildEmptyGrid() {
   return Array.from({length: ROWS}, () => Array.from({length: COLS}, () => ({ mine:false, open:false, flag:false, count:0 })));
@@ -118,6 +123,7 @@ function placeMinesAvoiding(g, safeR, safeC) {
 function reset() {
   grid = buildEmptyGrid();
   minesPlaced = false;
+  revealed = false;
   revealedCount = 0;
   flagsUsed = 0;
   running = true;
@@ -180,6 +186,9 @@ function toggleFlag(r, c, e) {
   if (!running) return;
   const cell = grid[r][c];
   if (cell.open) return;
+  // не можна поставити прапорець, якщо вже розставлено стільки ж прапорців, скільки всього мін —
+  // інакше лічильник "МІНИ" йде у мінус, що виглядає як баг. Зняти прапорець можна завжди.
+  if (!cell.flag && flagsUsed >= MINES) { sound.hit(); return; }
   cell.flag = !cell.flag;
   flagsUsed += cell.flag ? 1 : -1;
   document.getElementById('mines').textContent = 'МІНИ: ' + (MINES - flagsUsed);
@@ -189,6 +198,7 @@ function toggleFlag(r, c, e) {
 
 function endGame(won) {
   running = false;
+  revealed = true;
   clearInterval(timer);
   document.getElementById('startBtn').textContent = 'Нова гра';
   for (let r=0;r<ROWS;r++) for (let c=0;c<COLS;c++) if (grid[r][c].mine) grid[r][c].open = true;
@@ -213,10 +223,13 @@ function render() {
   for (let r=0;r<ROWS;r++) {
     for (let c=0;c<COLS;c++) {
       const cell = grid[r][c];
+      const wrongFlag = revealed && cell.flag && !cell.open && !cell.mine;
       const el = document.createElement('div');
-      el.className = 'cell' + (cell.open ? ' open' : '') + (cell.open && cell.mine ? ' mine' : '') + (cell.flag && !cell.open ? ' flag' : '');
+      el.className = 'cell' + (cell.open ? ' open' : '') + (cell.open && cell.mine ? ' mine' : '') + (cell.flag && !cell.open ? ' flag' : '') + (wrongFlag ? ' wrong-flag' : '');
       if (cell.open) {
-        if (cell.mine) el.textContent = '💣';
+        // міна, яку гравець правильно позначив прапорцем — лишаємо прапорець,
+        // а не замінюємо його на бомбу, щоб було видно, що здогадка була вірна
+        if (cell.mine) el.textContent = cell.flag ? '🚩' : '💣';
         else if (cell.count > 0) el.textContent = cell.count;
       } else if (cell.flag) {
         el.textContent = '🚩';
@@ -246,6 +259,7 @@ function render() {
 function initIdle() {
   grid = buildEmptyGrid();
   minesPlaced = false;
+  revealed = false;
   revealedCount = 0;
   flagsUsed = 0;
   running = false;
