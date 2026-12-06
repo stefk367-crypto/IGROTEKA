@@ -244,32 +244,37 @@ function updateActionButtons() {
     deleteMode ? 'Тапни по плитці, яку прибрати' : 'Залишилось: ' + deleteCount;
 }
 
-function grantRandomPowerup() {
+// Усі три функції лише змінюють лічильники й записують, скільки чого видано,
+// у спільний лог (log). DOM/звук/партикли показуються ОДИН раз за весь хід —
+// див. flushPowerupGains() — інакше кілька порогів за один хід "затирали"
+// повідомлення одне одним, і було видно лише останнє.
+function grantRandomPowerup(log) {
   const pick = Math.floor(Math.random() * 3);
-  let label;
-  if (pick === 0) { undoCount++; label = '⟲ Скасувати'; }
-  else if (pick === 1) { swapCount++; label = '⇄ Обмін'; }
-  else { deleteCount++; label = '🗑 Видалити'; }
-  updateActionButtons();
-  document.getElementById('msg').textContent = `+1 ${label}! (${nextPowerupThreshold} очок)`;
-  sound.win();
-  particles.burst(canvas.width/2, canvas.height - 20, '#f0c93b', 16, { speed: 2.4, life: 26 });
+  if (pick === 0) { undoCount++; log.undo = (log.undo||0) + 1; }
+  else if (pick === 1) { swapCount++; log.swap = (log.swap||0) + 1; }
+  else { deleteCount++; log.delete = (log.delete||0) + 1; }
 }
 
-function grantMidPowerup() {
+function grantMidPowerup(log) {
   undoCount++; swapCount++; deleteCount++;
-  updateActionButtons();
-  document.getElementById('msg').textContent = `+1 до всіх павер-апів! (${nextMidPowerupThreshold} очок)`;
-  sound.win();
-  particles.burst(canvas.width/2, canvas.height - 20, '#f0c93b', 18, { speed: 2.6, life: 28 });
+  log.undo = (log.undo||0) + 1; log.swap = (log.swap||0) + 1; log.delete = (log.delete||0) + 1;
 }
 
-function grantBigPowerup() {
+function grantBigPowerup(log) {
   undoCount += 2; swapCount += 2; deleteCount += 2;
+  log.undo = (log.undo||0) + 2; log.swap = (log.swap||0) + 2; log.delete = (log.delete||0) + 2;
+}
+
+function flushPowerupGains(log) {
+  if (!Object.keys(log).length) return;
+  const parts = [];
+  if (log.undo) parts.push(`+${log.undo} ⟲ Скасувати`);
+  if (log.swap) parts.push(`+${log.swap} ⇄ Обмін`);
+  if (log.delete) parts.push(`+${log.delete} 🗑 Видалити`);
   updateActionButtons();
-  document.getElementById('msg').textContent = `+2 до всіх павер-апів! (${nextBigPowerupThreshold} очок)`;
+  document.getElementById('msg').textContent = parts.join(', ') + '!';
   sound.win();
-  particles.burst(canvas.width/2, canvas.height - 20, '#f0c93b', 24, { speed: 3, life: 30 });
+  particles.burst(canvas.width/2, canvas.height - 20, '#f0c93b', 20, { speed: 2.8, life: 28 });
 }
 
 function doUndo() {
@@ -464,18 +469,20 @@ function move(dir) {
     try { localStorage.setItem('2048_best', best); } catch (e) {}
     document.getElementById('best').textContent = best;
   }
+  const powerupLog = {};
   while (score >= nextBigPowerupThreshold) {
-    grantBigPowerup();
+    grantBigPowerup(powerupLog);
     nextBigPowerupThreshold += BIG_POWERUP_SCORE_STEP;
   }
   while (score >= nextMidPowerupThreshold) {
-    grantMidPowerup();
+    grantMidPowerup(powerupLog);
     nextMidPowerupThreshold += MID_POWERUP_SCORE_STEP;
   }
   while (score >= nextPowerupThreshold) {
-    grantRandomPowerup();
+    grantRandomPowerup(powerupLog);
     nextPowerupThreshold += POWERUP_SCORE_STEP;
   }
+  flushPowerupGains(powerupLog);
   spawnTile();
   animStart = performance.now();
   checkGameState();
