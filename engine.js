@@ -900,7 +900,7 @@ const ACHIEVEMENTS = [
   { id: 'minesweeper_win', name: 'Сапер-професіонал', icon: '💣', desc: 'Перемогти в Сапері',         check: () => safeNum('minesweeper_wins') >= 1 },
   { id: 'moles_30',     name: 'Мисливець на кротів', icon: '🔨', desc: 'Рахунок 30+ у Кротах',        check: () => safeNum('moles_best') >= 30 },
   { id: 'puzzle15_win', name: "П'ятнашки зібрано", icon: '🔢', desc: 'Зібрати П\u2019ятнашки',        check: () => safeNum('puzzle15_solved') >= 1 },
-  { id: 'memory_fast',  name: 'Фотографічна пам\u2019ять', icon: '🃏', desc: 'Зібрати Пам\u2019ять за 14 спроб або менше', check: () => { const v = safeNum('memory_best_moves'); return v > 0 && v <= 14; } },
+  { id: 'memory_fast',  name: 'Фотографічна пам\u2019ять', icon: '🃏', desc: 'Зібрати Пам\u2019ять за 17 спроб або менше', check: () => { const v = safeNum('memory_best_moves'); return v > 0 && v <= 17; } },
   { id: 'tetris_2000',  name: 'Майстер блоків', icon: '🧊', desc: 'Рахунок 2000+ у Блоках',           check: () => safeNum('tetris_best') >= 2000 },
   { id: 'collector',    name: 'Колекціонер тем',icon: '🎨', desc: 'Мати 3+ теми в магазині',          check: () => ThemeManager.getOwned().length >= 3 },
   { id: 'collector_all', name: 'Повна колекція', icon: '🖼️', desc: 'Мати всі теми в магазині',         check: () => ThemeManager.getOwned().length >= Object.keys(THEMES).length },
