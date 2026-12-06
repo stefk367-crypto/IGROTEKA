@@ -80,15 +80,13 @@ Engine.mountFullscreenButton(document.body);
 Engine.mountCoinBadge(document.body, '../');
 
 const ROWS = 10, COLS = 10, MINES = 12;
-let grid, revealedCount, running, flagsUsed, timer, seconds, started;
+let grid, revealedCount, running, flagsUsed, timer, seconds, started, minesPlaced;
 
-function buildGrid() {
-  const g = Array.from({length: ROWS}, () => Array.from({length: COLS}, () => ({ mine:false, open:false, flag:false, count:0 })));
-  let placed = 0;
-  while (placed < MINES) {
-    const r = Math.floor(Math.random()*ROWS), c = Math.floor(Math.random()*COLS);
-    if (!g[r][c].mine) { g[r][c].mine = true; placed++; }
-  }
+function buildEmptyGrid() {
+  return Array.from({length: ROWS}, () => Array.from({length: COLS}, () => ({ mine:false, open:false, flag:false, count:0 })));
+}
+
+function computeCounts(g) {
   for (let r=0;r<ROWS;r++) for (let c=0;c<COLS;c++) {
     if (g[r][c].mine) continue;
     let n = 0;
@@ -98,11 +96,28 @@ function buildGrid() {
     }
     g[r][c].count = n;
   }
-  return g;
+}
+
+// Міни розставляються ЛИШЕ після першого кліку, і ніколи не потрапляють
+// у клітинку першого кліку та її сусідів — як у класичному Сапері.
+// Без цього був шанс ~12% підірватись одразу на першому ж кліку наосліп.
+function placeMinesAvoiding(g, safeR, safeC) {
+  const forbidden = new Set();
+  for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++) {
+    const rr=safeR+dr, cc=safeC+dc;
+    if (rr>=0&&rr<ROWS&&cc>=0&&cc<COLS) forbidden.add(rr+'_'+cc);
+  }
+  let placed = 0;
+  while (placed < MINES) {
+    const r = Math.floor(Math.random()*ROWS), c = Math.floor(Math.random()*COLS);
+    if (!g[r][c].mine && !forbidden.has(r+'_'+c)) { g[r][c].mine = true; placed++; }
+  }
+  computeCounts(g);
 }
 
 function reset() {
-  grid = buildGrid();
+  grid = buildEmptyGrid();
+  minesPlaced = false;
   revealedCount = 0;
   flagsUsed = 0;
   running = true;
@@ -137,6 +152,7 @@ function openCell(r, c) {
   if (!running) return;
   const cell = grid[r][c];
   if (cell.open || cell.flag) return;
+  if (!minesPlaced) { placeMinesAvoiding(grid, r, c); minesPlaced = true; }
   startTimer();
   cell.open = true;
   revealedCount++;
@@ -228,7 +244,8 @@ function render() {
 }
 
 function initIdle() {
-  grid = buildGrid();
+  grid = buildEmptyGrid();
+  minesPlaced = false;
   revealedCount = 0;
   flagsUsed = 0;
   running = false;
