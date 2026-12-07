@@ -155,7 +155,7 @@ let board;        // board[r][c] = tileId | null
 let tilesMap;      // id -> {id, value, r, c, prevR, prevC, isNew, justMerged}
 let ghosts;        // плитки, що щойно злились і їдуть "під низ" — лишаються тільки на час анімації
 let nextId;
-let score, best, running, wonAnnounced, started;
+let score, best, running, wonAnnounced, started, lastRewardedScore;
 let history, undoCount, swapCount, deleteCount, swapMode, swapFirst, deleteMode;
 let animStart = 0;
 let nextPowerupThreshold;
@@ -376,7 +376,7 @@ function handleBoardTap(clientX, clientY) {
 
 function reset() {
   board = emptyBoard(); tilesMap = {}; nextId = 1; ghosts = [];
-  score = 0; wonAnnounced = false;
+  score = 0; wonAnnounced = false; lastRewardedScore = 0;
   history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; deleteCount = MAX_DELETE;
   nextPowerupThreshold = POWERUP_SCORE_STEP;
   nextMidPowerupThreshold = MID_POWERUP_SCORE_STEP;
@@ -498,12 +498,28 @@ function checkGameState() {
     }
   }
   if (!hasMoves()) {
+    // Якщо лишився хоч один пауер-ап, яким можна реально скористатись — це ще не
+    // кінець гри: не глушимо раунд звуком/нагородою щоразу, коли дошка затикається,
+    // а просто підказуємо скористатись пауер-апом. Інакше кожне тупикове положення
+    // виглядало як game over, навіть коли гравець міг сам себе врятувати.
+    const canRecover = (undoCount > 0 && history.length > 0) || swapCount > 0 || deleteCount > 0;
+    if (canRecover) {
+      document.getElementById('msg').textContent = 'Немає ходів — скористайся пауер-апом, щоб продовжити!';
+      return;
+    }
     running = false;
     swapMode = false; swapFirst = null; deleteMode = false;
     updateActionButtons();
     document.getElementById('startBtn').textContent = 'Нова гра';
     sound.gameOver();
-    const earned = Math.max(1, Math.floor(score / 50));
+    // Undo/Обмін/Видалити можуть "оживити" гру після game over — гравець продовжує грати
+    // і згодом знову впирається у game over. Рахувати нагороду від ВСЬОГО рахунку щоразу
+    // означало б отримувати повну монетну нагороду по кілька разів за одну й ту саму сесію
+    // (і, як наслідок, аномальний приріст XP, який ловить анти-чит). Тому нагороджуємо лише
+    // за приріст рахунку з моменту останньої видачі.
+    const delta = Math.max(0, score - lastRewardedScore);
+    const earned = Math.max(1, Math.floor(delta / 50));
+    lastRewardedScore = score;
     (window.SupaSync ? SupaSync.submitGameResult('2048', { score }) : Promise.resolve(null))
       .then(confirmed => Engine.CoinBank.add(confirmed != null ? confirmed : earned));
     document.getElementById('msg').textContent = 'ГРУ ЗАВЕРШЕНО — ХІД НЕМОЖЛИВИЙ. РАХУНОК ' + score + ' · +' + earned + ' монет';
@@ -626,7 +642,7 @@ document.getElementById('deleteBtn').addEventListener('click', toggleDeleteMode)
 
 function initIdle() {
   board = emptyBoard(); tilesMap = {}; nextId = 1; ghosts = [];
-  score = 0; wonAnnounced = false;
+  score = 0; wonAnnounced = false; lastRewardedScore = 0;
   running = false;
   history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; deleteCount = MAX_DELETE;
   nextPowerupThreshold = POWERUP_SCORE_STEP;
