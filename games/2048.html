@@ -155,7 +155,7 @@ let board;        // board[r][c] = tileId | null
 let tilesMap;      // id -> {id, value, r, c, prevR, prevC, isNew, justMerged}
 let ghosts;        // плитки, що щойно злились і їдуть "під низ" — лишаються тільки на час анімації
 let nextId;
-let score, best, running, wonAnnounced, started, lastRewardedScore;
+let score, best, running, wonAnnounced, started, lastRewardedScore, roundId;
 let history, undoCount, swapCount, deleteCount, swapMode, swapFirst, deleteMode;
 let animStart = 0;
 let nextPowerupThreshold;
@@ -377,6 +377,7 @@ function handleBoardTap(clientX, clientY) {
 function reset() {
   board = emptyBoard(); tilesMap = {}; nextId = 1; ghosts = [];
   score = 0; wonAnnounced = false; lastRewardedScore = 0;
+  roundId = (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '_' + Math.random().toString(36).slice(2)));
   history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; deleteCount = MAX_DELETE;
   nextPowerupThreshold = POWERUP_SCORE_STEP;
   nextMidPowerupThreshold = MID_POWERUP_SCORE_STEP;
@@ -520,7 +521,7 @@ function checkGameState() {
     const delta = Math.max(0, score - lastRewardedScore);
     const earned = Math.max(1, Math.floor(delta / 50));
     lastRewardedScore = score;
-    (window.SupaSync ? SupaSync.submitGameResult('2048', { score }) : Promise.resolve(null))
+    (window.SupaSync ? SupaSync.submitGameResult('2048', { score, roundId }) : Promise.resolve(null))
       .then(confirmed => Engine.CoinBank.add(confirmed != null ? confirmed : earned));
     document.getElementById('msg').textContent = 'ГРУ ЗАВЕРШЕНО — ХІД НЕМОЖЛИВИЙ. РАХУНОК ' + score + ' · +' + earned + ' монет';
   }
@@ -643,6 +644,7 @@ document.getElementById('deleteBtn').addEventListener('click', toggleDeleteMode)
 function initIdle() {
   board = emptyBoard(); tilesMap = {}; nextId = 1; ghosts = [];
   score = 0; wonAnnounced = false; lastRewardedScore = 0;
+  roundId = (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '_' + Math.random().toString(36).slice(2)));
   running = false;
   history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; deleteCount = MAX_DELETE;
   nextPowerupThreshold = POWERUP_SCORE_STEP;
