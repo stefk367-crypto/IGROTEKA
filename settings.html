@@ -139,18 +139,15 @@ document.getElementById('resetBtn').addEventListener('click', async () => {
     toRemove.forEach(k => localStorage.removeItem(k));
   } catch (e) {}
 
-  // КЛЮЧОВЕ ВИПРАВЛЕННЯ: без цього у залогиненого гравця старий прогрес
-  // з Supabase (profiles.data) на наступному завантаженні підтягувався б
-  // назад через pull()+мердж "максимум з двох чисел" і зводив би нанівець
-  // щойно зроблений локальний скид. Тому примусово перезаписуємо профіль
-  // на сервері вже ПІСЛЯ очистки localStorage (знятий знімок стану — порожній).
+  // КЛЮЧОВЕ ВИПРАВЛЕННЯ: анти-чит тригери в Supabase забороняють UPDATE,
+  // що зменшує накопичені монети/XP/рекорди, тому для залогиненого гравця
+  // недостатньо просто перезаписати профіль — потрібно видалити старий
+  // рядок і створити новий "з нуля" (SupaSync.resetProgress()). Без цього
+  // сервер відхиляв запис і старі дані поверталися назад при наступному pull().
   if (window.SupaSync) {
     await waitSupaReady();
     if (SupaSync.user) {
-      try {
-        await SupaSync.push();
-        await SupaSync.pushPublicStats();
-      } catch (e) {}
+      try { await SupaSync.resetProgress(); } catch (e) {}
     }
   }
 
