@@ -117,6 +117,13 @@
         <div class="pu-tooltip-flavor">+1 кожні 1000 · +1 всім кожні 2000 · +2 всім кожні 5000</div>
       </div>
     </div>
+    <div class="pu-wrap">
+      <button class="btn btn-secondary" id="endGameBtn">🏁 Завершити</button>
+      <div class="pu-tooltip">
+        <div class="pu-tooltip-title">ЗАВЕРШИТИ ГРУ</div>
+        <div class="pu-tooltip-sub">Закінчити раунд зараз і забрати нагороду за поточний рахунок</div>
+      </div>
+    </div>
   </div>
 
   <p class="hint">Керування: стрілки, WASD, або свайп пальцем. Зливай однакові плитки, дійди до 2048.</p>
@@ -235,6 +242,9 @@ function updateActionButtons() {
   deleteBtn.textContent = deleteMode ? '✕ Скасувати видалення' : `🗑 Видалити (${deleteCount})`;
   deleteBtn.classList.toggle('active', deleteMode);
   deleteBtn.disabled = !started || (deleteCount <= 0 && !deleteMode);
+
+  const endGameBtn = document.getElementById('endGameBtn');
+  endGameBtn.disabled = !started || !running;
 
   document.getElementById('undoTipSub').textContent =
     history.length === 0 && undoCount > 0 ? 'Залишилось: ' + undoCount + ' (нема ходів для відміни)' : 'Залишилось: ' + undoCount;
@@ -527,6 +537,28 @@ function checkGameState() {
   }
 }
 
+function endGameManually() {
+  if (!started || !running) return;
+  running = false;
+  swapMode = false; swapFirst = null; deleteMode = false;
+  updateActionButtons();
+  document.getElementById('startBtn').textContent = 'Нова гра';
+  sound.gameOver();
+  // Так само, як і при природньому game over, рахуємо нагороду лише від приросту
+  // рахунку з моменту останньої видачі — щоб не можна було клікати "Завершити"
+  // одразу після старту й щоразу отримувати гарантовану монету.
+  const delta = Math.max(0, score - lastRewardedScore);
+  if (delta > 0) {
+    const earned = Math.max(1, Math.floor(delta / 50));
+    lastRewardedScore = score;
+    (window.SupaSync ? SupaSync.submitGameResult('2048', { score, roundId }) : Promise.resolve(null))
+      .then(confirmed => Engine.CoinBank.add(confirmed != null ? confirmed : earned));
+    document.getElementById('msg').textContent = 'ГРУ ЗАВЕРШЕНО ВРУЧНУ. РАХУНОК ' + score + ' · +' + earned + ' монет';
+  } else {
+    document.getElementById('msg').textContent = 'ГРУ ЗАВЕРШЕНО ВРУЧНУ. РАХУНОК ' + score;
+  }
+}
+
 function hasMoves() {
   for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
     if (board[r][c] == null) return true;
@@ -640,6 +672,7 @@ canvas.addEventListener('click', e => handleBoardTap(e.clientX, e.clientY));
 document.getElementById('undoBtn').addEventListener('click', doUndo);
 document.getElementById('swapBtn').addEventListener('click', toggleSwapMode);
 document.getElementById('deleteBtn').addEventListener('click', toggleDeleteMode);
+document.getElementById('endGameBtn').addEventListener('click', endGameManually);
 
 function initIdle() {
   board = emptyBoard(); tilesMap = {}; nextId = 1; ghosts = [];
