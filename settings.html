@@ -74,6 +74,9 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="supabase-sync.js"></script>
 <script src="engine.js"></script>
 <script>
 const sound = new Engine.SoundFX();
@@ -109,7 +112,21 @@ const GAME_RECORD_KEYS = [
   'played_late_night', 'played_early_morning'
 ];
 
-document.getElementById('resetBtn').addEventListener('click', () => {
+// Якщо гравець залогинений через Google/GitHub, SupaSync.init() підтягує
+// сесію асинхронно після DOMContentLoaded — чекаємо, поки це завершиться,
+// інакше нижче можемо не побачити, що є активний користувач.
+function waitSupaReady() {
+  return new Promise(resolve => {
+    if (!window.SupaSync) return resolve();
+    if (SupaSync.ready) return resolve();
+    const t = setInterval(() => {
+      if (SupaSync.ready) { clearInterval(t); resolve(); }
+    }, 100);
+    setTimeout(() => { clearInterval(t); resolve(); }, 5000);
+  });
+}
+
+document.getElementById('resetBtn').addEventListener('click', async () => {
   if (!confirm('Точно скинути весь прогрес — монети, XP, рівень, теми, рамки, місії, рекорди? Це незворотно.')) return;
   try {
     const toRemove = [];
@@ -121,6 +138,22 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     }
     toRemove.forEach(k => localStorage.removeItem(k));
   } catch (e) {}
+
+  // КЛЮЧОВЕ ВИПРАВЛЕННЯ: без цього у залогиненого гравця старий прогрес
+  // з Supabase (profiles.data) на наступному завантаженні підтягувався б
+  // назад через pull()+мердж "максимум з двох чисел" і зводив би нанівець
+  // щойно зроблений локальний скид. Тому примусово перезаписуємо профіль
+  // на сервері вже ПІСЛЯ очистки localStorage (знятий знімок стану — порожній).
+  if (window.SupaSync) {
+    await waitSupaReady();
+    if (SupaSync.user) {
+      try {
+        await SupaSync.push();
+        await SupaSync.pushPublicStats();
+      } catch (e) {}
+    }
+  }
+
   toast('Прогрес скинуто');
   setTimeout(() => location.reload(), 900);
 });
