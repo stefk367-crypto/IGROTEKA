@@ -104,15 +104,6 @@ mutedEl.addEventListener('change', () => {
 });
 
 
-// Ігрові рекорди — окремі ключі поза префіксом "koinzal_", тому чистяться явним списком.
-const GAME_RECORD_KEYS = [
-  'snake_best', 'tetris_best', '2048_best', 'flappy_best', 'simon_best', 'pong_wins',
-  'spaceshooter_best', 'minesweeper_wins', 'moles_best', 'memory_best_moves',
-  'arkanoid_won', 'platformer_won', 'puzzle15_solved',
-  'played_late_night', 'played_early_morning',
-  '2048_tile_reached' // прапорець ачивки "Зібрав 2048" — не _best і не koinzal_*, тому без явного списку переживав скидання
-];
-
 // Якщо гравець залогинений через Google/GitHub, SupaSync.init() підтягує
 // сесію асинхронно після DOMContentLoaded — чекаємо, поки це завершиться,
 // інакше нижче можемо не побачити, що є активний користувач.
@@ -129,27 +120,15 @@ function waitSupaReady() {
 
 document.getElementById('resetBtn').addEventListener('click', async () => {
   if (!confirm('Точно скинути весь прогрес — монети, XP, рівень, теми, рамки, місії, рекорди? Це незворотно.')) return;
-  try {
-    const toRemove = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      // Все, що належить порталу: префікс "koinzal_" (монети, XP, рівень,
-      // теми, рамки, місії, бустер тощо) + явний список рекордів ігор.
-      if (k && (k.startsWith('koinzal_') || GAME_RECORD_KEYS.includes(k))) toRemove.push(k);
-    }
-    toRemove.forEach(k => localStorage.removeItem(k));
-  } catch (e) {}
 
-  // КЛЮЧОВЕ ВИПРАВЛЕННЯ: анти-чит тригери в Supabase забороняють UPDATE,
-  // що зменшує накопичені монети/XP/рекорди, тому для залогиненого гравця
-  // недостатньо просто перезаписати профіль — потрібно видалити старий
-  // рядок і створити новий "з нуля" (SupaSync.resetProgress()). Без цього
-  // сервер відхиляв запис і старі дані поверталися назад при наступному pull().
+  // Вся логіка скидання (і localStorage, і Supabase) — у SupaSync.resetProgress():
+  // він сам чекає завершення будь-якої фонової синхронізації (вхід/вихід між
+  // акаунтами), сам чистить localStorage і лише ПОТІМ видаляє/перестворює рядки
+  // на сервері — без цього порядку між чищенням і відправкою міг проскочити
+  // фоновий pull() з іншого акаунта й повернути старі дані назад.
   if (window.SupaSync) {
     await waitSupaReady();
-    if (SupaSync.user) {
-      try { await SupaSync.resetProgress(); } catch (e) {}
-    }
+    try { await SupaSync.resetProgress(); } catch (e) {}
   }
 
   toast('Прогрес скинуто');

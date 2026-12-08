@@ -88,11 +88,23 @@
     user: null,
     ready: false,
 
+    // Кожен цикл "зміна користувача → _handleUserSwitch → pull → push" (і при
+    // стартовому init(), і при вході/виході через onAuthStateChange) триматься
+    // в цій проміс-"защіпці". resetProgress() чекає на неї ПЕРЕД тим, як сам
+    // чистити localStorage/базу — інакше, якщо гравець натисне "Скинути" одразу
+    // після входу на ІНШИЙ акаунт, фоновий pull() (ще не завершений) може
+    // "проскочити" між нашим чищенням і відправкою — і повернути старі дані
+    // назад на сервер прямо під час скидання.
+    _authSyncPromise: null,
+
     async init() {
       if (!supa) { this.ready = true; return; }
       const { data } = await supa.auth.getSession();
       this.user = data && data.session ? data.session.user : null;
-      if (this.user) { this._handleUserSwitch(); await this.pull(); await this.push(); }
+      if (this.user) {
+        this._authSyncPromise = (async () => { this._handleUserSwitch(); await this.pull(); await this.push(); })();
+        try { await this._authSyncPromise; } catch (e) {}
+      }
       this.ready = true;
       cleanUrlHash();
       window.dispatchEvent(new CustomEvent('supa-auth-change', { detail: this.user }));
@@ -102,7 +114,10 @@
         // Одразу після входу пушимо стан — інакше рядок у public_stats
         // (і, відповідно, у рейтингу) з'являється тільки за 30 сек
         // таймером або коли гравець піде зі сторінки.
-        if (this.user) { this._handleUserSwitch(); await this.pull(); await this.push(); }
+        if (this.user) {
+          this._authSyncPromise = (async () => { this._handleUserSwitch(); await this.pull(); await this.push(); })();
+          try { await this._authSyncPromise; } catch (e) {}
+        }
         cleanUrlHash();
         window.dispatchEvent(new CustomEvent('supa-auth-change', { detail: this.user }));
       });
@@ -261,17 +276,45 @@
       }
     },
 
-    // Повне скидання прогресу залогиненого гравця ("Налаштування → Скинути
-    // весь прогрес"). Guard-тригери на profiles/public_stats (анти-чит від
-    // зворотного читерства — підробка спадання монет/XP/рекордів) блокують
-    // будь-який UPDATE, що ЗМЕНШУЄ накопичені значення, тому звичайний
-    // push() з порожнім знімком після локального скидання сервер просто
-    // відхиляє — і старі цифри повертаються назад при наступному pull().
-    // Єдиний легітимний шлях: видалити рядки гравця (RLS дозволяє видаляти
-    // лише свій власний рядок) і одразу створити їх заново — INSERT-гілка
-    // тих самих тригерів не перевіряє "не може зменшуватись".
-    // Викликати ПІСЛЯ того, як виклик-сторона вже очистила localStorage.
+    // Ігрові рекорди/прапорці поза префіксом "koinzal_" — те саме, що й
+    // список у settings.html, тримаємо тут теж, бо resetProgress() сам
+    // відповідає за повну локальну очистку (щоб не лишалось вікна для
+    // гонки між "хтось почистив local" і "ми відправили на сервер").
+    RESET_EXTRA_KEYS: [
+      'snake_best', 'tetris_best', '2048_best', 'flappy_best', 'simon_best', 'pong_wins',
+      'spaceshooter_best', 'minesweeper_wins', 'moles_best', 'memory_best_moves',
+      'arkanoid_won', 'platformer_won', 'puzzle15_solved',
+      'played_late_night', 'played_early_morning', '2048_tile_reached'
+    ],
+    _clearAllLocalProgress() {
+      try {
+        const toRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && (k.startsWith('koinzal_') || this.RESET_EXTRA_KEYS.includes(k))) toRemove.push(k);
+        }
+        toRemove.forEach(k => localStorage.removeItem(k));
+      } catch (e) {}
+    },
+
+    // Повне скидання прогресу ("Налаштування → Скинути весь прогрес").
+    // Guard-тригери на profiles/public_stats (анти-чит від зворотного
+    // читерства — підробка спадання монет/XP/рекордів) блокують будь-який
+    // UPDATE, що ЗМЕНШУЄ накопичені значення, тому звичайний push() з
+    // порожнім знімком сервер просто відхиляє — і старі цифри повертаються
+    // назад при наступному pull(). Єдиний легітимний шлях: видалити рядки
+    // гравця (RLS дозволяє видаляти лише свій власний рядок) і одразу
+    // створити їх заново — INSERT-гілка тих самих тригерів не перевіряє
+    // "не може зменшуватись".
+    //
+    // Очистку localStorage робимо ТУТ, а не в коді сторінки, і ОБОВ'ЯЗКОВО
+    // після очікування будь-якого фонового _authSyncPromise (вхід/вихід,
+    // що саме зараз міг запустити pull() з іншого акаунта) — інакше той
+    // pull() може "проскочити" між чищенням і відправкою й повернути старі
+    // дані просто в процесі скидання.
     async resetProgress() {
+      if (this._authSyncPromise) { try { await this._authSyncPromise; } catch (e) {} }
+      this._clearAllLocalProgress();
       if (!supa || !this.user) return;
       try { await supa.from('profiles').delete().eq('id', this.user.id); } catch (e) {}
       try { await supa.from('public_stats').delete().eq('id', this.user.id); } catch (e) {}
