@@ -32,13 +32,7 @@
   }
   .back:hover { color: var(--yellow); border-color: var(--yellow); background: var(--bg-panel-raised); transform: translateX(-2px); }
 
-  h1 {
-    font-family: var(--font-display);
-    font-size: 24px;
-    color: var(--yellow);
-    text-shadow: 0 0 8px var(--yellow), 2px 2px 0 var(--magenta);
-    margin: 0 0 6px;
-  }
+  h1 { font-family: var(--font-display); font-weight: 800; font-size: 30px; color: var(--text); margin: 0 0 6px; }
 
   .status-row {
     display: flex;
@@ -53,8 +47,8 @@
   #board {
     background: #102725;
     border: 3px solid var(--line);
-    border-radius: 6px;
-    box-shadow: 0 0 30px -6px var(--yellow);
+    border-radius: 14px;
+    box-shadow: 0 0 30px -6px var(--yellow), inset 0 0 40px rgba(0,0,0,0.45), 0 14px 28px -12px rgba(0,0,0,0.6);
     max-width: 100%;
   }
 
@@ -361,9 +355,32 @@ function gameOver() {
   document.getElementById('startBtn').textContent = '▸ СПРОБУВАТИ ЩЕ РАЗ';
 }
 
+// Легке освітлення/затемнення hex-кольору — для об'ємного градієнта платформ/гравця.
+function shadeColor(hex, percent) {
+  const num = parseInt(hex.slice(1), 16);
+  let r = (num >> 16) + Math.round(2.55 * percent);
+  let g = ((num >> 8) & 0xFF) + Math.round(2.55 * percent);
+  let b = (num & 0xFF) + Math.round(2.55 * percent);
+  r = Math.max(0, Math.min(255, r)); g = Math.max(0, Math.min(255, g)); b = Math.max(0, Math.min(255, b));
+  return '#' + (0x1000000 + r * 0x10000 + g * 0x100 + b).toString(16).slice(1);
+}
+function roundRectPath(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+const boardBgGrad = ctx.createLinearGradient(0, 0, 0, H);
+boardBgGrad.addColorStop(0, '#163531');
+boardBgGrad.addColorStop(1, '#0a1a18');
+
 function render() {
   ctx.save();
-  ctx.fillStyle = '#102725';
+  ctx.fillStyle = boardBgGrad;
   ctx.fillRect(0, 0, W, H);
   shake.apply(ctx);
 
@@ -382,18 +399,35 @@ function render() {
   for (let i=0;i<3000;i+=40){ ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,H); ctx.stroke(); }
 
   platforms.forEach(p => {
-    ctx.fillStyle = '#1a2238';
-    ctx.fillRect(p.x, p.y, p.w, p.h);
-    ctx.fillStyle = '#ffe94d';
-    ctx.fillRect(p.x, p.y, p.w, 4);
+    const grad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+    grad.addColorStop(0, shadeColor('#1a2238', 22));
+    grad.addColorStop(1, shadeColor('#1a2238', -18));
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 4;
+    roundRectPath(ctx, p.x, p.y, p.w, p.h, 4);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.restore();
+    // трав'яниста верхівка платформи — градієнт замість плоскої жовтої смуги
+    const topGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + 5);
+    topGrad.addColorStop(0, '#fff3a0');
+    topGrad.addColorStop(1, '#ffe94d');
+    roundRectPath(ctx, p.x, p.y, p.w, 5, 3);
+    ctx.fillStyle = topGrad;
+    ctx.fill();
   });
 
   coins.forEach(c => {
     if (c.taken) return;
     const bob = Math.sin(c.bob) * 3;
-    ctx.fillStyle = '#ffe94d';
+    const coinGrad = ctx.createRadialGradient(c.x - c.r*0.3, c.y + bob - c.r*0.3, 1, c.x, c.y + bob, c.r);
+    coinGrad.addColorStop(0, '#fff8d6');
+    coinGrad.addColorStop(1, '#ffe94d');
     ctx.shadowColor = '#ffe94d';
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = coinGrad;
     ctx.beginPath();
     ctx.arc(c.x, c.y + bob, c.r, 0, Math.PI*2);
     ctx.fill();
@@ -408,10 +442,14 @@ function render() {
   ctx.translate(cx, cy);
   ctx.scale(sx, player.squash);
   ctx.translate(-cx, -cy);
-  ctx.fillStyle = '#ff2fd6';
+  const playerGrad = ctx.createLinearGradient(player.x, player.y, player.x, player.y + player.h);
+  playerGrad.addColorStop(0, shadeColor('#ff2fd6', 35));
+  playerGrad.addColorStop(1, shadeColor('#ff2fd6', -20));
   ctx.shadowColor = '#ff2fd6';
-  ctx.shadowBlur = 8;
-  ctx.fillRect(player.x, player.y, player.w, player.h);
+  ctx.shadowBlur = 10;
+  roundRectPath(ctx, player.x, player.y, player.w, player.h, 5);
+  ctx.fillStyle = playerGrad;
+  ctx.fill();
   ctx.shadowBlur = 0;
   ctx.fillStyle = '#102725';
   const eyeX = player.facing === 1 ? player.x + player.w - 8 : player.x + 4;
