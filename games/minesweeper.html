@@ -30,16 +30,55 @@
   .status-row { display: flex; justify-content: center; gap: 30px; margin: 18px auto 20px; font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--yellow); }
   .board {
     display: inline-grid; grid-template-columns: repeat(10, 1fr); gap: 3px;
-    background: var(--line); padding: 6px; border-radius: 10px;
+    background: var(--line); padding: 8px; border-radius: 12px;
+    box-shadow: 0 0 30px -6px var(--yellow), inset 0 0 20px rgba(0,0,0,0.4), 0 14px 28px -12px rgba(0,0,0,0.6);
+    transition: transform 0.05s ease;
+  }
+  .board.shake { animation: boardShake 0.4s ease; }
+  @keyframes boardShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px) rotate(-0.6deg); }
+    40% { transform: translateX(6px) rotate(0.6deg); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
   }
   .cell {
     width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
-    background: var(--bg-panel-raised); border-radius: 4px; cursor: pointer; user-select: none;
+    cursor: pointer; user-select: none; border-radius: 5px;
     font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--text);
+    /* закрита клітинка — опукла кнопка (світло зверху-зліва, тінь знизу-справа) */
+    background: linear-gradient(145deg, var(--bg-panel-raised), var(--bg-panel));
+    box-shadow: -2px -2px 4px rgba(255,255,255,0.05), 2px 2px 5px rgba(0,0,0,0.45);
+    transition: filter 0.1s ease, transform 0.1s ease;
   }
-  .cell.open { background: var(--paper); color: var(--ink); cursor: default; }
-  .cell.mine { background: var(--magenta); }
+  .cell:not(.open):hover { filter: brightness(1.15); }
+  .cell:not(.open):active { transform: scale(0.94); }
+  .cell.open {
+    background: var(--paper); color: var(--ink); cursor: default;
+    /* відкрита клітинка — утоплена, без об'єму */
+    box-shadow: inset 1px 1px 3px rgba(0,0,0,0.3), inset -1px -1px 2px rgba(255,255,255,0.4);
+  }
+  .cell.open.reveal { animation: cellReveal 0.22s ease; }
+  @keyframes cellReveal {
+    0% { transform: scale(0.55); opacity: 0.3; }
+    70% { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+  /* класичні кольори чисел Сапера — одразу видно кількість мін навколо без читання цифри */
+  .cell.n1 { color: #4d8bff; }
+  .cell.n2 { color: #4dcf6a; }
+  .cell.n3 { color: #ff5c5c; }
+  .cell.n4 { color: #8a5cff; }
+  .cell.n5 { color: #c9712a; }
+  .cell.n6 { color: #2bc4c4; }
+  .cell.n7 { color: var(--ink); }
+  .cell.n8 { color: #8a8a8a; }
+  .cell.mine { background: radial-gradient(circle at 50% 42%, #ff8a8a, var(--magenta) 55%, #7a0a4a 100%); box-shadow: inset 0 0 10px rgba(0,0,0,0.4); }
+  .cell.mine.boom { background: radial-gradient(circle at 50% 42%, #fff2a8, #ff4d4d 45%, #7a0a0a 100%); animation: mineBoom 0.35s ease; }
+  @keyframes mineBoom { 0% { transform: scale(1.5); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
   .cell.flag { color: var(--yellow); }
+  .cell.flag.popin { animation: flagPop 0.2s ease; }
+  @keyframes flagPop { 0% { transform: scale(0.4) rotate(-15deg); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
   .cell.wrong-flag { position: relative; opacity: 0.55; }
   .cell.wrong-flag::after {
     content: '✗'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -86,6 +125,10 @@ Engine.mountCoinBadge(document.body, '../');
 
 const ROWS = 10, COLS = 10, MINES = 12;
 let grid, revealedCount, running, flagsUsed, timer, seconds, started, minesPlaced, revealed;
+// Набори "що вже було відкрито/позначено прапорцем на МИНУЛОМУ render()" —
+// потрібно, щоб анімація появи (reveal/popin) грала лише для НОВИХ клітинок,
+// а не для всієї дошки щоразу, коли render() перебудовує її з нуля.
+let prevOpenSet = new Set(), prevFlagSet = new Set(), boomKey = null;
 
 function buildEmptyGrid() {
   return Array.from({length: ROWS}, () => Array.from({length: COLS}, () => ({ mine:false, open:false, flag:false, count:0 })));
@@ -129,6 +172,7 @@ function reset() {
   running = true;
   started = false;
   seconds = 0;
+  prevOpenSet = new Set(); prevFlagSet = new Set(); boomKey = null;
   clearInterval(timer);
   document.getElementById('mines').textContent = 'МІНИ: ' + (MINES - flagsUsed);
   document.getElementById('timer').textContent = 'ЧАС: 0с';
@@ -165,6 +209,7 @@ function openCell(r, c) {
 
   if (cell.mine) {
     sound.hit();
+    boomKey = r + '_' + c;
     endGame(false);
     return;
   }
@@ -214,18 +259,34 @@ function endGame(won) {
   } else {
     sound.gameOver();
     document.getElementById('msg').textContent = 'БУМ! ТИ ПІДІРВАВСЯ НА МІНІ';
+    boardEl.classList.add('shake');
+    setTimeout(() => boardEl.classList.remove('shake'), 400);
   }
   render();
 }
 
 function render() {
   boardEl.innerHTML = '';
+  const nextOpenSet = new Set(), nextFlagSet = new Set();
   for (let r=0;r<ROWS;r++) {
     for (let c=0;c<COLS;c++) {
       const cell = grid[r][c];
+      const key = r + '_' + c;
       const wrongFlag = revealed && cell.flag && !cell.open && !cell.mine;
+      const isNewOpen = cell.open && !prevOpenSet.has(key);
+      const isNewFlag = cell.flag && !cell.open && !prevFlagSet.has(key);
+      if (cell.open) nextOpenSet.add(key);
+      if (cell.flag && !cell.open) nextFlagSet.add(key);
       const el = document.createElement('div');
-      el.className = 'cell' + (cell.open ? ' open' : '') + (cell.open && cell.mine ? ' mine' : '') + (cell.flag && !cell.open ? ' flag' : '') + (wrongFlag ? ' wrong-flag' : '');
+      el.className = 'cell'
+        + (cell.open ? ' open' : '')
+        + (cell.open && cell.mine ? ' mine' : '')
+        + (cell.open && cell.mine && key === boomKey ? ' boom' : '')
+        + (cell.open && !cell.mine && cell.count > 0 ? ' n' + cell.count : '')
+        + (cell.flag && !cell.open ? ' flag' : '')
+        + (wrongFlag ? ' wrong-flag' : '')
+        + (isNewOpen ? ' reveal' : '')
+        + (isNewFlag ? ' popin' : '');
       if (cell.open) {
         // міна, яку гравець правильно позначив прапорцем — лишаємо прапорець,
         // а не замінюємо його на бомбу, щоб було видно, що здогадка була вірна
@@ -254,6 +315,8 @@ function render() {
       boardEl.appendChild(el);
     }
   }
+  prevOpenSet = nextOpenSet;
+  prevFlagSet = nextFlagSet;
 }
 
 function initIdle() {
@@ -265,6 +328,7 @@ function initIdle() {
   running = false;
   started = false;
   seconds = 0;
+  prevOpenSet = new Set(); prevFlagSet = new Set(); boomKey = null;
   clearInterval(timer);
   document.getElementById('mines').textContent = 'МІНИ: ' + MINES;
   document.getElementById('timer').textContent = 'ЧАС: 0с';
