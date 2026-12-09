@@ -29,17 +29,44 @@
   h1 { font-family: var(--font-display); font-weight: 800; font-size: 30px; color: var(--text); margin: 0 0 6px; }
   .status-row { display: flex; justify-content: center; gap: 30px; margin: 18px auto 20px; font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--yellow); }
   .board {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
     max-width: 480px; margin: 0 auto;
+    background: radial-gradient(ellipse at 50% -10%, #1f3b2e, #0b1f1c 75%);
+    border: 3px solid var(--line); border-radius: 20px; padding: 30px 24px;
+    box-shadow: 0 0 30px -6px var(--magenta), inset 0 0 40px rgba(0,0,0,0.45), 0 14px 28px -12px rgba(0,0,0,0.6);
   }
   .hole {
-    aspect-ratio: 1; border-radius: 50%; background: #0b1f1c; border: 4px solid var(--line);
-    display: flex; align-items: center; justify-content: center; font-size: 44px; cursor: pointer;
-    overflow: hidden; user-select: none;
+    aspect-ratio: 1; border-radius: 50%; cursor: pointer; overflow: hidden; user-select: none;
+    position: relative; display: flex; align-items: center; justify-content: center; font-size: 44px;
+    /* земляна купа з ямою посередині — замість плоского темного кола */
+    background: radial-gradient(circle at 50% 46%,
+      #050403 0%, #0c0a08 28%, #2a1d12 46%, #5c3d22 64%, #8a6238 80%, #b98a52 90%, transparent 100%);
+    box-shadow: inset 0 14px 22px rgba(0,0,0,0.75), inset 0 -4px 6px rgba(255,255,255,0.06), 0 5px 10px -4px rgba(0,0,0,0.55);
+    transition: transform 0.1s ease;
   }
-  .hole .mole { transform: translateY(120%); transition: transform 0.12s ease; }
-  .hole.up .mole { transform: translateY(0); }
-  .hole.hit .mole { transform: translateY(120%) scale(0.6); }
+  .hole.up { transform: scale(1.03); }
+  .hole .mole {
+    position: relative; z-index: 2; filter: drop-shadow(0 5px 4px rgba(0,0,0,0.45));
+    transform: translateY(120%); transition: transform 0.28s cubic-bezier(.34,1.56,.64,1);
+  }
+  .hole.up .mole { transform: translateY(0) rotate(0deg); }
+  .hole.hit .mole { transform: translateY(45%) scale(0.5) rotate(14deg); transition: transform 0.18s ease-in; }
+  .spark {
+    position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px;
+    border-radius: 50%; background: var(--yellow); pointer-events: none; z-index: 3;
+    animation: sparkFly 0.5s ease-out forwards;
+  }
+  @keyframes sparkFly { to { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; } }
+  .pop-text {
+    position: absolute; top: 18%; left: 50%; transform: translateX(-50%);
+    font-family: var(--font-display); font-weight: 800; font-size: 16px; color: var(--yellow);
+    text-shadow: 0 2px 4px rgba(0,0,0,0.6); pointer-events: none; z-index: 4;
+    animation: popTextRise 0.6s ease-out forwards;
+  }
+  @keyframes popTextRise {
+    0% { opacity: 1; transform: translate(-50%, 0); }
+    100% { opacity: 0; transform: translate(-50%, -32px); }
+  }
   .overlay-msg { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--yellow); margin-top: 18px; min-height: 22px; }
   .btn {
     font-family: var(--font-display); font-weight: 700; font-size: 13px; padding: 11px 18px;
@@ -117,12 +144,31 @@ function popRandom() {
   }, Math.max(350, upTime));
 }
 
+function spawnHitFx(el) {
+  for (let s = 0; s < 6; s++) {
+    const sp = document.createElement('span');
+    sp.className = 'spark';
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 18 + Math.random() * 16;
+    sp.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+    sp.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+    el.appendChild(sp);
+    sp.addEventListener('animationend', () => sp.remove());
+  }
+  const pop = document.createElement('span');
+  pop.className = 'pop-text';
+  pop.textContent = '+1';
+  el.appendChild(pop);
+  pop.addEventListener('animationend', () => pop.remove());
+}
+
 function hit(i) {
   if (!running || !holeState[i]) return;
   holeState[i] = false;
   const el = boardEl.children[i];
   el.classList.remove('up');
   el.classList.add('hit');
+  spawnHitFx(el);
   setTimeout(() => el.classList.remove('hit'), 200);
   score++;
   document.getElementById('score').textContent = 'РАХУНОК: ' + score;
