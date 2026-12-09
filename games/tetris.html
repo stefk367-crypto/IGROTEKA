@@ -54,16 +54,21 @@
   #board {
     background: #102725;
     border: 3px solid var(--line);
-    border-radius: 6px;
-    box-shadow: 0 0 30px -6px var(--magenta);
+    border-radius: 14px;
+    box-shadow: 0 0 36px -6px var(--magenta), inset 0 0 40px rgba(0,0,0,0.5), 0 14px 28px -10px rgba(0,0,0,0.6);
   }
 
   .panel-box {
-    background: var(--bg-panel);
+    background: linear-gradient(180deg, var(--bg-panel-raised), var(--bg-panel));
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: 10px;
     padding: 14px;
     margin-bottom: 14px;
+    box-shadow: 0 6px 14px -8px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  #next, #hold {
+    border-radius: 8px;
+    box-shadow: inset 0 0 14px rgba(0,0,0,0.45);
   }
 
   .panel-label {
@@ -282,28 +287,73 @@ function spawn() {
   if (collides(current.shape, current.x, current.y)) gameOver();
 }
 
-function drawCell(c, x, y, color, alpha = 1) {
-  c.globalAlpha = alpha;
-  c.fillStyle = color;
-  c.shadowColor = color;
-  c.shadowBlur = 4;
-  // клетки рисуются встык (без зазора по краям), чтобы соседние клетки
-  // одной фигуры и заполненные линии выглядели сплошными
-  c.fillRect(x*CELL, y*CELL, CELL, CELL);
-  c.shadowBlur = 0;
-  c.strokeStyle = 'rgba(0,0,0,0.28)';
-  c.lineWidth = 1;
-  c.strokeRect(x*CELL + 0.5, y*CELL + 0.5, CELL - 1, CELL - 1);
-  c.globalAlpha = 1;
+// Легке освітлення/затемнення hex-кольору для градієнта блоку (об'ємний
+// вигляд замість плаского кольору).
+function shadeColor(hex, percent) {
+  const num = parseInt(hex.slice(1), 16);
+  let r = (num >> 16) + Math.round(2.55 * percent);
+  let g = ((num >> 8) & 0xFF) + Math.round(2.55 * percent);
+  let b = (num & 0xFF) + Math.round(2.55 * percent);
+  r = Math.max(0, Math.min(255, r));
+  g = Math.max(0, Math.min(255, g));
+  b = Math.max(0, Math.min(255, b));
+  return '#' + (0x1000000 + r * 0x10000 + g * 0x100 + b).toString(16).slice(1);
 }
+
+function roundRectPath(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+function drawCell(c, x, y, color, alpha = 1) {
+  const px = x * CELL, py = y * CELL, pad = 1, size = CELL - pad * 2, r = 4;
+  c.save();
+  c.globalAlpha = alpha;
+
+  // об'ємний градієнт зверху вниз + ледь помітне бокове підсвічування
+  const grad = c.createLinearGradient(px, py, px, py + size);
+  grad.addColorStop(0, shadeColor(color, 38));
+  grad.addColorStop(0.55, color);
+  grad.addColorStop(1, shadeColor(color, -28));
+
+  c.shadowColor = color;
+  c.shadowBlur = 7;
+  roundRectPath(c, px + pad, py + pad, size, size, r);
+  c.fillStyle = grad;
+  c.fill();
+  c.shadowBlur = 0;
+
+  // глянцевий відблиск у верхній частині клітинки
+  roundRectPath(c, px + pad + 2, py + pad + 2, size - 4, size * 0.4, r - 1);
+  c.fillStyle = 'rgba(255,255,255,0.22)';
+  c.fill();
+
+  // тонка темна рамка для відокремлення сусідніх клітинок
+  roundRectPath(c, px + pad + 0.5, py + pad + 0.5, size - 1, size - 1, r);
+  c.strokeStyle = 'rgba(0,0,0,0.35)';
+  c.lineWidth = 1;
+  c.stroke();
+
+  c.restore();
+}
+
+const boardBgGrad = ctx.createLinearGradient(0, 0, 0, ROWS*CELL);
+boardBgGrad.addColorStop(0, '#163531');
+boardBgGrad.addColorStop(1, '#0a1a18');
 
 function render() {
   ctx.save();
-  ctx.fillStyle = '#102725';
+  ctx.fillStyle = boardBgGrad;
   ctx.fillRect(0, 0, COLS*CELL, ROWS*CELL);
   shake.apply(ctx);
 
-  ctx.strokeStyle = 'rgba(42,51,82,0.35)';
+  ctx.strokeStyle = 'rgba(120,200,190,0.12)';
+  ctx.lineWidth = 1;
   for (let i = 0; i <= COLS; i++) { ctx.beginPath(); ctx.moveTo(i*CELL,0); ctx.lineTo(i*CELL,ROWS*CELL); ctx.stroke(); }
   for (let j = 0; j <= ROWS; j++) { ctx.beginPath(); ctx.moveTo(0,j*CELL); ctx.lineTo(COLS*CELL,j*CELL); ctx.stroke(); }
 
@@ -339,11 +389,25 @@ function drawMini(c, canvasEl, piece) {
   const w = shape[0].length, h = shape.length;
   const cell = Math.min(20, (canvasEl.width - 10) / w);
   const ox = (canvasEl.width - w*cell) / 2, oy = (canvasEl.height - h*cell) / 2;
+  const color = COLORS[piece.key];
   shape.forEach((row, r) => row.forEach((v, c2) => {
-    if (v) {
-      c.fillStyle = COLORS[piece.key];
-      c.fillRect(ox + c2*cell + 1, oy + r*cell + 1, cell-2, cell-2);
-    }
+    if (!v) return;
+    const px = ox + c2*cell + 1, py = oy + r*cell + 1, size = cell - 2;
+    const grad = c.createLinearGradient(px, py, px, py + size);
+    grad.addColorStop(0, shadeColor(color, 38));
+    grad.addColorStop(0.55, color);
+    grad.addColorStop(1, shadeColor(color, -28));
+    c.save();
+    c.shadowColor = color;
+    c.shadowBlur = 5;
+    roundRectPath(c, px, py, size, size, 3);
+    c.fillStyle = grad;
+    c.fill();
+    c.shadowBlur = 0;
+    roundRectPath(c, px + 1, py + 1, size - 2, size * 0.4, 2);
+    c.fillStyle = 'rgba(255,255,255,0.22)';
+    c.fill();
+    c.restore();
   }));
 }
 function drawNext() { drawMini(nctx, document.getElementById('next'), next); }
