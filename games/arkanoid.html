@@ -36,7 +36,8 @@
   }
   #board {
     background: #102725; border: 3px solid var(--line); border-radius: 14px;
-    box-shadow: 0 14px 0 -6px rgba(0,0,0,0.25); max-width: 100%; touch-action: none;
+    box-shadow: 0 0 30px -6px var(--cyan), inset 0 0 40px rgba(0,0,0,0.45), 0 14px 28px -12px rgba(0,0,0,0.6);
+    max-width: 100%; touch-action: none;
   }
   .overlay-msg { font-family: var(--font-display); font-weight: 700; font-size: 16px; color: var(--yellow); margin-top: 14px; min-height: 22px; }
   .btn {
@@ -260,29 +261,70 @@ function gameOver() {
   document.getElementById('startBtn').textContent = 'Спробувати ще раз';
 }
 
+// Легке освітлення/затемнення hex-кольору — для об'ємного градієнта цеглинок/ракетки.
+function shadeColor(hex, percent) {
+  const num = parseInt(hex.slice(1), 16);
+  let r = (num >> 16) + Math.round(2.55 * percent);
+  let g = ((num >> 8) & 0xFF) + Math.round(2.55 * percent);
+  let b = (num & 0xFF) + Math.round(2.55 * percent);
+  r = Math.max(0, Math.min(255, r)); g = Math.max(0, Math.min(255, g)); b = Math.max(0, Math.min(255, b));
+  return '#' + (0x1000000 + r * 0x10000 + g * 0x100 + b).toString(16).slice(1);
+}
+
+const boardBgGrad = ctx.createLinearGradient(0, 0, 0, H);
+boardBgGrad.addColorStop(0, '#163531');
+boardBgGrad.addColorStop(1, '#0a1a18');
+
 function render() {
   ctx.save();
-  ctx.fillStyle = '#102725';
+  ctx.fillStyle = boardBgGrad;
   ctx.fillRect(0, 0, W, H);
   shake.apply(ctx);
 
   bricks.forEach(b => {
     if (!b.alive) return;
-    ctx.fillStyle = b.color;
+    const grad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+    grad.addColorStop(0, shadeColor(b.color, 32));
+    grad.addColorStop(0.55, b.color);
+    grad.addColorStop(1, shadeColor(b.color, -25));
+    ctx.save();
+    ctx.shadowColor = b.color;
+    ctx.shadowBlur = 6;
     ctx.beginPath();
     ctx.roundRect ? ctx.roundRect(b.x, b.y, b.w, b.h, 4) : ctx.rect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = grad;
     ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(b.x + 2, b.y + 2, b.w - 4, b.h * 0.35, 2) : ctx.rect(b.x + 2, b.y + 2, b.w - 4, b.h * 0.35);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.fill();
+    ctx.restore();
   });
 
-  ctx.fillStyle = '#f4ede0';
+  const paddleGrad = ctx.createLinearGradient(paddle.x, paddle.y, paddle.x, paddle.y + PADDLE_H);
+  paddleGrad.addColorStop(0, '#ffffff');
+  paddleGrad.addColorStop(1, '#c9c2b4');
+  ctx.save();
+  ctx.shadowColor = '#f4ede0';
+  ctx.shadowBlur = 10;
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(paddle.x, paddle.y, PADDLE_W, PADDLE_H, 7); else ctx.rect(paddle.x, paddle.y, PADDLE_W, PADDLE_H);
+  ctx.fillStyle = paddleGrad;
   ctx.fill();
+  ctx.restore();
 
-  ctx.fillStyle = '#f0a93b';
+  const ballGrad = ctx.createRadialGradient(ball.x - BALL_R*0.3, ball.y - BALL_R*0.3, 1, ball.x, ball.y, BALL_R);
+  ballGrad.addColorStop(0, '#fff3c4');
+  ballGrad.addColorStop(1, '#f0a93b');
+  ctx.save();
+  ctx.shadowColor = '#f0a93b';
+  ctx.shadowBlur = 14;
+  ctx.fillStyle = ballGrad;
   ctx.beginPath();
   ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI*2);
   ctx.fill();
+  ctx.restore();
 
   particles.draw(ctx);
   ctx.restore();
