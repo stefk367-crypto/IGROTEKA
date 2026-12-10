@@ -802,7 +802,13 @@ const THEMES = {
   arctic:   { name: 'Арктика',   price: 60,  cyan: '#b8e6f0', magenta: '#6fa8c9', yellow: '#f0faff', bg: '#0e2028', bgPanel: '#152c36', bgPanelRaised: '#1d3a46', line: '#2e5060' },
   royal:    { name: 'Королівський', price: 120, cyan: '#9b59d0', magenta: '#5b2c8a', yellow: '#e8c96b', bg: '#180a28', bgPanel: '#221138', bgPanelRaised: '#2e1848', line: '#452468' },
   sunset:   { name: 'Захід сонця', price: 85, cyan: '#ff8c69', magenta: '#e0559b', yellow: '#ffcf5c', bg: '#280f1c', bgPanel: '#361528', bgPanelRaised: '#461c34', line: '#642c4a' },
-  mint:     { name: "М'ята",     price: 50,  cyan: '#7fd9c4', magenta: '#4fae94', yellow: '#e0fff5', bg: '#0a2420', bgPanel: '#12332c', bgPanelRaised: '#1a423a', line: '#2a5c50' }
+  mint:     { name: "М'ята",     price: 50,  cyan: '#7fd9c4', magenta: '#4fae94', yellow: '#e0fff5', bg: '#0a2420', bgPanel: '#12332c', bgPanelRaised: '#1a423a', line: '#2a5c50' },
+  graphite: { name: 'Графіт',    price: 35,  cyan: '#9aa0a6', magenta: '#6b7280', yellow: '#e2e5e8', bg: '#16181b', bgPanel: '#202327', bgPanelRaised: '#2a2e33', line: '#3c4147' },
+  desert:   { name: 'Пустеля',   price: 55,  cyan: '#e0b974', magenta: '#c77b4a', yellow: '#f5dba0', bg: '#2a1d10', bgPanel: '#3a2817', bgPanelRaised: '#4a341f', line: '#6b4c2c' },
+  coral:    { name: 'Корал',     price: 65,  cyan: '#5fd8d0', magenta: '#ff7d6b', yellow: '#ffe0b0', bg: '#102425', bgPanel: '#173534', bgPanelRaised: '#1f4543', line: '#2e615e' },
+  indigo:   { name: 'Індиго',    price: 75,  cyan: '#7c8fff', magenta: '#4b2fc9', yellow: '#c9d2ff', bg: '#0e0a28', bgPanel: '#161038', bgPanelRaised: '#1e1648', line: '#332470' },
+  byzantium:{ name: 'Візантія',  price: 115, cyan: '#c86bd0', magenta: '#6b1f6b', yellow: '#f0c9e8', bg: '#1f0a1c', bgPanel: '#2e1029', bgPanelRaised: '#3d1637', line: '#5c2250' },
+  cyberpunk:{ name: 'Кіберпанк', price: 140, cyan: '#00ffe0', magenta: '#ff00a8', yellow: '#faff00', bg: '#05010a', bgPanel: '#0d0414', bgPanelRaised: '#160820', line: '#2a0f3a' }
 };
 
 const ThemeManager = {
@@ -937,7 +943,7 @@ const Achievements = {
   ACH_XP: {
     first_coins: 50, night_owl: 100, early_bird: 75, boosted: 90,
     streak3: 125, snake_50: 95, flappy_10: 75, simon_5: 95, saver: 100,
-    '2048_tile': 250, moles_30: 125, collector: 75, frame_collector: 100, level10: 110,
+    '2048_tile': 1000, moles_30: 125, collector: 75, frame_collector: 100, level10: 110,
     minesweeper_win: 100, perfect_day: 70, rich: 135, arkanoid_win: 90,
     platformer_win: 90, bulk_trader: 150, pong_5wins: 210, puzzle15_win: 100,
     streak7: 350, snake_100: 150, flappy_25: 135, simon_10: 175,
