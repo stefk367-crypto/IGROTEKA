@@ -46,8 +46,8 @@
   #board {
     background: #102725;
     border: 3px solid var(--line);
-    border-radius: 6px;
-    box-shadow: 0 0 30px -6px var(--cyan);
+    border-radius: 14px;
+    box-shadow: 0 0 30px -6px var(--cyan), inset 0 0 40px rgba(0,0,0,0.45), 0 14px 28px -12px rgba(0,0,0,0.6);
     max-width: 100%;
     touch-action: none;
   }
@@ -226,32 +226,61 @@ function update(dtSec) {
   shake.update();
 }
 
+function roundRectPath(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+const boardBgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+boardBgGrad.addColorStop(0, '#163531');
+boardBgGrad.addColorStop(1, '#0a1a18');
+
 function render(alpha) {
   ctx.save();
-  ctx.fillStyle = '#102725';
+  ctx.fillStyle = boardBgGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   shake.apply(ctx);
 
-  ctx.strokeStyle = 'rgba(42,51,82,0.35)';
+  ctx.strokeStyle = 'rgba(120,200,190,0.12)';
   for (let i = 0; i <= cols; i++) { ctx.beginPath(); ctx.moveTo(i*cell,0); ctx.lineTo(i*cell,canvas.height); ctx.stroke(); }
   for (let j = 0; j <= rows; j++) { ctx.beginPath(); ctx.moveTo(0,j*cell); ctx.lineTo(canvas.width,j*cell); ctx.stroke(); }
 
   const pulse = 1 + Math.sin(foodPulse) * 0.12;
   const fs = (cell - 6) * pulse;
-  ctx.fillStyle = '#ffe94d';
+  const foodGrad = ctx.createRadialGradient(
+    food.x*cell + cell/2 - fs*0.2, food.y*cell + cell/2 - fs*0.2, 1,
+    food.x*cell + cell/2, food.y*cell + cell/2, fs*0.75
+  );
+  foodGrad.addColorStop(0, '#fff8c0');
+  foodGrad.addColorStop(1, '#ffe94d');
   ctx.shadowColor = '#ffe94d';
-  ctx.shadowBlur = 12;
-  ctx.fillRect(food.x*cell + cell/2 - fs/2, food.y*cell + cell/2 - fs/2, fs, fs);
+  ctx.shadowBlur = 14;
+  roundRectPath(ctx, food.x*cell + cell/2 - fs/2, food.y*cell + cell/2 - fs/2, fs, fs, 4);
+  ctx.fillStyle = foodGrad;
+  ctx.fill();
   ctx.shadowBlur = 0;
 
   snake.forEach((s, i) => {
     const p = prevSnake[i] || s;
     const x = Engine.lerp(p.x, s.x, alpha);
     const y = Engine.lerp(p.y, s.y, alpha);
-    ctx.fillStyle = i === 0 ? '#00f0ff' : 'rgba(0,240,255,0.75)';
+    const px = x*cell+1, py = y*cell+1, size = cell-2;
+    const grad = ctx.createLinearGradient(px, py, px, py + size);
+    if (i === 0) {
+      grad.addColorStop(0, '#9dfaff'); grad.addColorStop(1, '#00c8dd');
+    } else {
+      grad.addColorStop(0, 'rgba(130,245,255,0.8)'); grad.addColorStop(1, 'rgba(0,180,200,0.65)');
+    }
     ctx.shadowColor = '#00f0ff';
-    ctx.shadowBlur = i === 0 ? 10 : 0;
-    ctx.fillRect(x*cell+1, y*cell+1, cell-2, cell-2);
+    ctx.shadowBlur = i === 0 ? 12 : 3;
+    roundRectPath(ctx, px, py, size, size, 4);
+    ctx.fillStyle = grad;
+    ctx.fill();
   });
   ctx.shadowBlur = 0;
 
