@@ -42,7 +42,8 @@
 
   #board {
     background: #0e2321; border: 3px solid var(--line); border-radius: 14px;
-    box-shadow: 0 14px 0 -6px rgba(0,0,0,0.25); max-width: 100%; touch-action: none;
+    box-shadow: 0 0 30px -6px var(--yellow), inset 0 0 40px rgba(0,0,0,0.45), 0 14px 28px -12px rgba(0,0,0,0.6);
+    max-width: 100%; touch-action: none;
   }
 
   .overlay-msg { font-family: var(--font-display); font-weight: 700; font-size: 16px; color: var(--yellow); margin-top: 14px; min-height: 22px; }
@@ -569,15 +570,40 @@ function hasMoves() {
   return false;
 }
 
+// Легке освітлення/затемнення hex-кольору — для об'ємного градієнта плиток.
+function shadeColor(hex, percent) {
+  const num = parseInt(hex.slice(1), 16);
+  let r = (num >> 16) + Math.round(2.55 * percent);
+  let g = ((num >> 8) & 0xFF) + Math.round(2.55 * percent);
+  let b = (num & 0xFF) + Math.round(2.55 * percent);
+  r = Math.max(0, Math.min(255, r)); g = Math.max(0, Math.min(255, g)); b = Math.max(0, Math.min(255, b));
+  return '#' + (0x1000000 + r * 0x10000 + g * 0x100 + b).toString(16).slice(1);
+}
+
 function drawTile(value, dr, dc, scale) {
   const baseX = dc*CELL+PAD, baseY = dr*CELL+PAD, w = CELL-PAD*2, h = CELL-PAD*2;
   const cx = baseX + w/2, cy = baseY + h/2;
   const sw = w*scale, sh = h*scale;
   const x = cx - sw/2, y = cy - sh/2;
-  ctx.fillStyle = tileColor(value);
+  const color = tileColor(value);
+  const grad = ctx.createLinearGradient(x, y, x, y + sh);
+  grad.addColorStop(0, shadeColor(color, 22));
+  grad.addColorStop(0.55, color);
+  grad.addColorStop(1, shadeColor(color, -18));
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = value >= 128 ? 12 : 5;
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(x, y, sw, sh, 10); else ctx.rect(x, y, sw, sh);
+  ctx.fillStyle = grad;
   ctx.fill();
+  ctx.shadowBlur = 0;
+  // глянцевий відблиск зверху
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x + sw*0.08, y + sh*0.08, sw*0.84, sh*0.3, 7); else ctx.rect(x + sw*0.08, y + sh*0.08, sw*0.84, sh*0.3);
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fill();
+  ctx.restore();
   if (scale > 0.5) {
     ctx.fillStyle = tileTextColor(value);
     ctx.font = `700 ${value >= 1000 ? 22 : 28}px 'Baloo 2', sans-serif`;
@@ -589,7 +615,12 @@ function drawTile(value, dr, dc, scale) {
 
 function render(now) {
   now = now || performance.now();
-  ctx.fillStyle = '#0e2321';
+  if (!render._bg) {
+    render._bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    render._bg.addColorStop(0, '#163531');
+    render._bg.addColorStop(1, '#0a1a18');
+  }
+  ctx.fillStyle = render._bg;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   for (let r = 0; r < SIZE; r++) {
