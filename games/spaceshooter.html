@@ -30,7 +30,8 @@
   .status-row { display: flex; justify-content: space-between; max-width: 560px; margin: 18px auto 14px; font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--yellow); }
   #board {
     background: #0a1830; border: 3px solid var(--line); border-radius: 14px;
-    box-shadow: 0 14px 0 -6px rgba(0,0,0,0.25); max-width: 100%; touch-action: none;
+    box-shadow: 0 0 30px -6px var(--cyan), inset 0 0 50px rgba(0,0,0,0.5), 0 14px 28px -12px rgba(0,0,0,0.6);
+    max-width: 100%; touch-action: none;
   }
   .overlay-msg { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--yellow); margin-top: 14px; min-height: 22px; }
   .btn {
@@ -214,35 +215,82 @@ function gameOver() {
   document.getElementById('startBtn').textContent = 'Спробувати ще раз';
 }
 
+const spaceBgGrad = ctx.createRadialGradient(W/2, H*0.2, 10, W/2, H*0.5, H*0.9);
+spaceBgGrad.addColorStop(0, '#16284a');
+spaceBgGrad.addColorStop(1, '#060e1e');
+
+// Статичний набір зірок із власним розміром/фазою мерехтіння — замість
+// однакових квадратиків 2×2, які просто їдуть вниз екраном.
+const STARS = Array.from({length: 55}, (_, i) => ({
+  x: (i * 53) % W, baseY: (i * 97) % H, size: 1 + (i % 3), phase: i * 0.7
+}));
+
 function render() {
   ctx.save();
-  ctx.fillStyle = '#0a1830';
+  ctx.fillStyle = spaceBgGrad;
   ctx.fillRect(0, 0, W, H);
   shake.apply(ctx);
 
-  ctx.fillStyle = 'rgba(244,237,224,0.4)';
-  for (let i = 0; i < 40; i++) {
-    const sx = (i * 53) % W, sy = (i * 97 + performance.now()*0.02) % H;
-    ctx.fillRect(sx, sy, 2, 2);
-  }
+  const t = performance.now();
+  STARS.forEach(s => {
+    const sy = (s.baseY + t*0.02) % H;
+    const twinkle = 0.35 + 0.35 * Math.abs(Math.sin(t*0.002 + s.phase));
+    ctx.fillStyle = `rgba(244,237,224,${twinkle})`;
+    ctx.fillRect(s.x, sy, s.size, s.size);
+  });
 
-  ctx.fillStyle = '#f0a93b';
-  bullets.forEach(b => ctx.fillRect(b.x-2, b.y-8, 4, 10));
+  bullets.forEach(b => {
+    const grad = ctx.createLinearGradient(b.x, b.y-8, b.x, b.y+2);
+    grad.addColorStop(0, '#fff3c4');
+    grad.addColorStop(1, '#f0a93b');
+    ctx.save();
+    ctx.shadowColor = '#f0a93b';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = grad;
+    ctx.fillRect(b.x-2, b.y-8, 4, 10);
+    ctx.restore();
+  });
 
   rocks.forEach(r => {
-    ctx.fillStyle = '#8a92b2';
+    const grad = ctx.createRadialGradient(r.x - r.r*0.3, r.y - r.r*0.3, 1, r.x, r.y, r.r);
+    grad.addColorStop(0, '#b4bad6');
+    grad.addColorStop(1, '#6a7196');
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = 6;
+    ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(r.x, r.y, r.r, 0, Math.PI*2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.restore();
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.beginPath();
-    ctx.arc(r.x - r.r*0.3, r.y - r.r*0.3, r.r*0.4, 0, Math.PI*2);
+    ctx.arc(r.x + r.r*0.25, r.y + r.r*0.2, r.r*0.3, 0, Math.PI*2);
     ctx.fill();
   });
 
   ctx.save();
   ctx.translate(ship.x, ship.y);
-  ctx.fillStyle = '#5fd0c2';
+
+  // вихлоп двигуна позаду корабля
+  const flicker = 0.6 + Math.random()*0.4;
+  const flameGrad = ctx.createLinearGradient(0, ship.h/3, 0, ship.h/2 + 14*flicker);
+  flameGrad.addColorStop(0, 'rgba(255,200,80,0.9)');
+  flameGrad.addColorStop(1, 'rgba(255,120,60,0)');
+  ctx.fillStyle = flameGrad;
+  ctx.beginPath();
+  ctx.moveTo(-ship.w*0.18, ship.h/3);
+  ctx.lineTo(ship.w*0.18, ship.h/3);
+  ctx.lineTo(0, ship.h/2 + 14*flicker);
+  ctx.closePath();
+  ctx.fill();
+
+  const shipGrad = ctx.createLinearGradient(0, -ship.h/2, 0, ship.h/2);
+  shipGrad.addColorStop(0, '#a8f5ea');
+  shipGrad.addColorStop(1, '#2f9a8f');
+  ctx.shadowColor = '#5fd0c2';
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = shipGrad;
   ctx.beginPath();
   ctx.moveTo(0, -ship.h/2);
   ctx.lineTo(ship.w/2, ship.h/2);
