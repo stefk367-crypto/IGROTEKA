@@ -40,11 +40,19 @@
 
   .card {
     background: var(--paper); border-radius: 16px; padding: 20px; text-align: center;
+    border: 2px solid transparent;
     box-shadow: 0 10px 0 -4px rgba(0,0,0,0.18), 0 14px 24px -10px rgba(0,0,0,0.4);
+    transition: transform 0.2s cubic-bezier(.2,.9,.3,1.3), box-shadow 0.2s ease, border-color 0.2s ease;
   }
+  .card:hover {
+    transform: translateY(-4px) scale(1.02);
+    border-color: var(--glow, var(--magenta));
+    box-shadow: 0 14px 0 -4px rgba(0,0,0,0.18), 0 18px 26px -10px rgba(0,0,0,0.4);
+  }
+  .card:hover .swatch { transform: scale(1.12); }
 
   .swatches { display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; }
-  .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(0,0,0,0.15); }
+  .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(0,0,0,0.15); transition: transform 0.2s cubic-bezier(.2,.9,.3,1.3); }
 
   .theme-name { font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--ink); margin: 0 0 4px; }
   .theme-price { font-family: var(--font-display); font-weight: 700; font-size: 13px; color: #7a6b52; margin: 0 0 14px; }
@@ -155,6 +163,7 @@ function render() {
   Object.entries(Engine.THEMES).forEach(([id, theme]) => {
     const card = document.createElement('div');
     card.className = 'card';
+    card.style.setProperty('--glow', theme.magenta);
 
     const isOwned = owned.includes(id);
     const isActive = active === id;
@@ -222,6 +231,7 @@ function renderExclusive() {
   Object.entries(Engine.EXCLUSIVE_THEMES).forEach(([id, theme]) => {
     const card = document.createElement('div');
     card.className = 'card';
+    card.style.setProperty('--glow', theme.magenta);
 
     const isOwned = owned.includes(id);
     const isActive = active === id;
