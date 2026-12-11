@@ -898,7 +898,9 @@ const ACHIEVEMENTS = [
   { id: 'flappy_25',    name: 'Ас неба',        icon: '🦅', desc: 'Рахунок 25+ у Літайлику',          check: () => safeNum('flappy_best') >= 25 },
   { id: 'simon_5',      name: "Пам'ять-майстер",icon: '🧠', desc: '5+ раундів у Саймоні',             check: () => safeNum('simon_best') >= 5 },
   { id: 'simon_10',     name: "Залізна пам'ять",icon: '🧩', desc: '10+ раундів у Саймоні',            check: () => safeNum('simon_best') >= 10 },
+  { id: '1024_tile',    name: 'На півшляху',    icon: '🎴', desc: 'Дійти до плитки 1024',             check: () => safeNum('1024_tile_reached') >= 1 },
   { id: '2048_tile',    name: 'Зібрав 2048',    icon: '🀄', desc: 'Дійти до плитки 2048',             check: () => safeNum('2048_tile_reached') >= 1 },
+  { id: '4096_tile',    name: 'За межами 2048', icon: '🎆', desc: 'Дійти до плитки 4096',             check: () => safeNum('4096_tile_reached') >= 1 },
   { id: 'pong_5wins',   name: 'Король ракетки', icon: '🏓', desc: 'Перемогти комп\u2019ютер у Понг 5 разів', check: () => safeNum('pong_wins') >= 5 },
   { id: 'arkanoid_win', name: 'Руйнівник',      icon: '🧱', desc: 'Розбити всі цеглинки в Цеглинках', check: () => safeNum('arkanoid_won') >= 1 },
   { id: 'platformer_win', name: 'Скорений стрибок', icon: '🏃', desc: 'Зібрати всі монети в Стрибуні', check: () => safeNum('platformer_won') >= 1 },
@@ -943,7 +945,7 @@ const Achievements = {
   ACH_XP: {
     first_coins: 50, night_owl: 100, early_bird: 75, boosted: 90,
     streak3: 125, snake_50: 95, flappy_10: 75, simon_5: 95, saver: 100,
-    '2048_tile': 1000, moles_30: 125, collector: 75, frame_collector: 100, level10: 110,
+    '1024_tile': 500, '2048_tile': 1000, '4096_tile': 2000, moles_30: 125, collector: 75, frame_collector: 100, level10: 110,
     minesweeper_win: 100, perfect_day: 70, rich: 135, arkanoid_win: 90,
     platformer_win: 90, bulk_trader: 150, pong_5wins: 210, puzzle15_win: 100,
     streak7: 350, snake_100: 150, flappy_25: 135, simon_10: 175,

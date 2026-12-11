@@ -284,7 +284,8 @@
       'snake_best', 'tetris_best', '2048_best', 'flappy_best', 'simon_best', 'pong_wins',
       'spaceshooter_best', 'minesweeper_wins', 'moles_best', 'memory_best_moves',
       'arkanoid_won', 'platformer_won', 'puzzle15_solved',
-      'played_late_night', 'played_early_morning', '2048_tile_reached'
+      'played_late_night', 'played_early_morning',
+      '1024_tile_reached', '2048_tile_reached', '4096_tile_reached'
     ],
     _clearAllLocalProgress() {
       try {
