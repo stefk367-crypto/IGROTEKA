@@ -163,7 +163,7 @@ let board;        // board[r][c] = tileId | null
 let tilesMap;      // id -> {id, value, r, c, prevR, prevC, isNew, justMerged}
 let ghosts;        // плитки, що щойно злились і їдуть "під низ" — лишаються тільки на час анімації
 let nextId;
-let score, best, running, wonAnnounced, started, lastRewardedScore, roundId;
+let score, best, running, wonAnnounced, won1024Announced, won4096Announced, started, lastRewardedScore, roundId;
 let history, undoCount, swapCount, deleteCount, swapMode, swapFirst, deleteMode;
 let animStart = 0;
 let nextPowerupThreshold;
@@ -387,7 +387,7 @@ function handleBoardTap(clientX, clientY) {
 
 function reset() {
   board = emptyBoard(); tilesMap = {}; nextId = 1; ghosts = [];
-  score = 0; wonAnnounced = false; lastRewardedScore = 0;
+  score = 0; wonAnnounced = false; won1024Announced = false; won4096Announced = false; lastRewardedScore = 0;
   roundId = (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '_' + Math.random().toString(36).slice(2)));
   history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; deleteCount = MAX_DELETE;
   nextPowerupThreshold = POWERUP_SCORE_STEP;
@@ -501,12 +501,26 @@ function move(dir) {
 }
 
 function checkGameState() {
+  if (!won1024Announced) {
+    if (Object.values(tilesMap).some(t => t.value >= 1024)) {
+      won1024Announced = true;
+      try { localStorage.setItem('1024_tile_reached', '1'); } catch (e) {}
+    }
+  }
   if (!wonAnnounced) {
     if (Object.values(tilesMap).some(t => t.value === 2048)) {
       wonAnnounced = true;
       sound.win();
       document.getElementById('msg').textContent = 'ВІТАЄМО! ПЛИТКУ 2048 ЗІБРАНО — МОЖНА ГРАТИ ДАЛІ';
       try { localStorage.setItem('2048_tile_reached', '1'); } catch (e) {}
+    }
+  }
+  if (!won4096Announced) {
+    if (Object.values(tilesMap).some(t => t.value >= 4096)) {
+      won4096Announced = true;
+      sound.win();
+      document.getElementById('msg').textContent = 'НЕЙМОВІРНО! ПЛИТКУ 4096 ЗІБРАНО!';
+      try { localStorage.setItem('4096_tile_reached', '1'); } catch (e) {}
     }
   }
   if (!hasMoves()) {
@@ -707,7 +721,7 @@ document.getElementById('endGameBtn').addEventListener('click', endGameManually)
 
 function initIdle() {
   board = emptyBoard(); tilesMap = {}; nextId = 1; ghosts = [];
-  score = 0; wonAnnounced = false; lastRewardedScore = 0;
+  score = 0; wonAnnounced = false; won1024Announced = false; won4096Announced = false; lastRewardedScore = 0;
   roundId = (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '_' + Math.random().toString(36).slice(2)));
   running = false;
   history = []; undoCount = MAX_UNDO; swapCount = MAX_SWAP; deleteCount = MAX_DELETE;
