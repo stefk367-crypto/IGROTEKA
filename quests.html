@@ -18,47 +18,55 @@
     padding: 8px 12px; border-radius: 8px;
   }
   .back:hover { color: var(--yellow); border-color: var(--yellow); }
-  header { text-align: center; margin-bottom: 32px; }
+  header { text-align: center; margin-bottom: 28px; }
   h1 { font-family: var(--font-display); font-weight: 800; font-size: 32px; color: var(--text); margin: 0 0 8px; }
   .progress-text { color: var(--text-dim); font-size: 14px; }
 
   .panel {
-    background: var(--paper); color: var(--ink); border-radius: 18px;
-    box-shadow: 0 10px 0 -4px rgba(0,0,0,0.18), 0 14px 24px -10px rgba(0,0,0,0.45);
-    padding: 28px 26px; margin-bottom: 24px;
+    background: linear-gradient(180deg, var(--bg-panel-raised), var(--bg-panel));
+    color: var(--text); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 0 26px -10px var(--glow, var(--cyan)), 0 14px 24px -12px rgba(0,0,0,0.55);
+    padding: 26px 24px; margin-bottom: 24px;
   }
-  h2.section-title { font-family: var(--font-display); font-weight: 800; font-size: 18px; margin: 0 0 14px; color: var(--ink); }
+  h2.section-title { font-family: var(--font-display); font-weight: 800; font-size: 17px; margin: 0 0 14px; color: var(--text); }
 
   .missions-list { display: flex; flex-direction: column; gap: 10px; }
-  .mission-row { background: var(--paper-alt); border-radius: 12px; padding: 12px 14px; }
+  .mission-row {
+    background: var(--bg-panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
   .mission-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-  .mission-desc { font-size: 13px; font-weight: 600; }
-  .mission-xp { font-family: var(--font-display); font-weight: 800; font-size: 12.5px; color: var(--magenta); flex: 0 0 auto; }
-  .mission-row.done .mission-desc { color: #3f7a2f; }
+  .mission-desc { font-size: 13px; font-weight: 600; color: var(--text); }
+  .mission-xp { font-family: var(--font-display); font-weight: 800; font-size: 12.5px; color: var(--yellow); flex: 0 0 auto; }
+  .mission-row.done { border-color: #5fe0a0; box-shadow: 0 0 14px -6px #5fe0a0; }
+  .mission-row.done .mission-desc { color: #7fe8b5; }
   .mission-row.done .mission-xp::before { content: '✅ '; }
-  .mission-bar-track { height: 8px; border-radius: 999px; background: rgba(0,0,0,0.08); overflow: hidden; }
-  .mission-bar-fill { height: 100%; border-radius: 999px; background: var(--magenta); transition: width .3s ease; }
-  .mission-row.done .mission-bar-fill { background: #4caf7d; }
-  .mission-progress-num { font-size: 11px; color: #6b6050; margin-top: 4px; text-align: right; }
-  .missions-reset-note { margin-top: 10px; font-size: 11.5px; color: #8a8069; font-style: italic; text-align: center; }
-  .missions-countdown { font-size: 17px; font-weight: 800; font-style: normal; font-family: var(--font-display); color: var(--ink); letter-spacing: 0.5px; font-variant-numeric: tabular-nums; }
+  .mission-bar-track { height: 8px; border-radius: 999px; background: rgba(0,0,0,0.4); box-shadow: inset 0 1px 3px rgba(0,0,0,0.5); overflow: hidden; }
+  .mission-bar-fill {
+    height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    box-shadow: 0 0 8px rgba(255,255,255,0.25); transition: width .3s ease;
+  }
+  .mission-row.done .mission-bar-fill { background: #5fe0a0; box-shadow: 0 0 8px #5fe0a0; }
+  .mission-progress-num { font-size: 11px; color: var(--text-dim); margin-top: 4px; text-align: right; }
+  .missions-reset-note { margin-top: 10px; font-size: 11.5px; color: var(--text-dim); font-style: italic; text-align: center; }
+  .missions-countdown { font-size: 17px; font-weight: 800; font-style: normal; font-family: var(--font-display); color: var(--yellow); letter-spacing: 0.5px; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="index.html">← До полиці</a>
   <header>
-    <h1>📜 Завдання</h1>
+    <h1 class="crt-flicker">📜 Завдання</h1>
     <p class="progress-text" id="progress">—</p>
   </header>
 
-  <section class="panel">
+  <section class="panel" style="--glow: var(--cyan)">
     <h2 class="section-title">🏁 Постійні завдання</h2>
     <div class="missions-list" id="permQuestsList"></div>
     <div class="missions-reset-note">Не скидаються — рахуються за весь час гри. Кожне виконується один раз.</div>
   </section>
 
-  <section class="panel" id="daily">
+  <section class="panel" id="daily" style="--glow: var(--magenta)">
     <h2 class="section-title">🎯 Щоденні місії</h2>
     <div class="missions-list" id="missionsList"></div>
     <div class="missions-reset-note">Нові 3 місії — щодня опівночі (<span class="missions-countdown" id="missionsCountdown">—</span>). Не встиг — нічого не горить, просто без бонусного XP.</div>
