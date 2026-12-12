@@ -94,6 +94,24 @@
   .exchange-tiers { display: flex; flex-direction: column; gap: 8px; }
   .exchange-tiers .ec-btn { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; text-align: left; }
   .exchange-tiers .ec-btn .tier-bonus { font-weight: 600; opacity: 0.85; font-size: 11.5px; }
+
+  /* Альтернативний темний ("неоновий") вигляд — вмикається в Налаштуваннях */
+  body.ui-neon .card { background: linear-gradient(180deg, var(--bg-panel-raised), var(--bg-panel)); }
+  body.ui-neon .theme-name { color: var(--text); }
+  body.ui-neon .theme-price { color: var(--text-dim); }
+  body.ui-neon .buy-btn.can-buy { background: var(--cyan); color: #0e2321; }
+  body.ui-neon .buy-btn.owned { background: rgba(95,224,160,0.2); color: #8ff0bb; }
+  body.ui-neon .buy-btn.owned.active { background: var(--yellow); color: #2c2008; }
+  body.ui-neon .buy-btn.locked { background: var(--bg-panel); color: var(--text-dim); }
+  body.ui-neon .endgame-panel { background: linear-gradient(180deg, var(--bg-panel-raised), var(--bg-panel)); }
+  body.ui-neon .endgame-panel h2 { color: var(--text); }
+  body.ui-neon .endgame-panel .endgame-sub { color: var(--text-dim); }
+  body.ui-neon .endgame-card { background: var(--bg-panel); }
+  body.ui-neon .endgame-card .ec-title { color: var(--text); }
+  body.ui-neon .endgame-card .ec-desc { color: var(--text-dim); }
+  body.ui-neon .endgame-card .ec-btn { background: var(--cyan); color: #0e2321; }
+  body.ui-neon .endgame-card .ec-btn:disabled { background: var(--bg-panel-raised); color: var(--text-dim); }
+  body.ui-neon .endgame-card .ec-timer { color: var(--yellow); }
 </style>
 </head>
 <body>
@@ -139,6 +157,10 @@
 
 <script src="engine.js"></script>
 <script>
+try {
+  if (localStorage.getItem('koinzal_meta_ui_style') === 'neon') document.body.classList.add('ui-neon');
+} catch (e) {}
+
 const grid = document.getElementById('grid');
 const balanceEl = document.getElementById('balance');
 const toastEl = document.getElementById('toast');
