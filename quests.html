@@ -46,6 +46,24 @@
   .mission-progress-num { font-size: 11px; color: #6b6050; margin-top: 4px; text-align: right; }
   .missions-reset-note { margin-top: 10px; font-size: 11.5px; color: #8a8069; font-style: italic; text-align: center; }
   .missions-countdown { font-size: 17px; font-weight: 800; font-style: normal; font-family: var(--font-display); color: var(--ink); letter-spacing: 0.5px; font-variant-numeric: tabular-nums; }
+
+  /* Альтернативний темний ("неоновий") вигляд — вмикається в Налаштуваннях */
+  body.ui-neon .panel {
+    background: linear-gradient(180deg, var(--bg-panel-raised), var(--bg-panel));
+    color: var(--text); border: 1px solid var(--line); border-top: 1px solid var(--line);
+    box-shadow: 0 0 26px -10px var(--glow, var(--cyan)), 0 14px 24px -12px rgba(0,0,0,0.55);
+  }
+  body.ui-neon h2.section-title { color: var(--text); }
+  body.ui-neon .mission-row { background: var(--bg-panel); border: 1px solid var(--line); }
+  body.ui-neon .mission-desc { color: var(--text); }
+  body.ui-neon .mission-row.done { border-color: #5fe0a0; box-shadow: 0 0 14px -6px #5fe0a0; }
+  body.ui-neon .mission-row.done .mission-desc { color: #7fe8b5; }
+  body.ui-neon .mission-bar-track { background: rgba(0,0,0,0.4); box-shadow: inset 0 1px 3px rgba(0,0,0,0.5); }
+  body.ui-neon .mission-bar-fill { box-shadow: 0 0 8px rgba(255,255,255,0.25); }
+  body.ui-neon .mission-row.done .mission-bar-fill { background: #5fe0a0; box-shadow: 0 0 8px #5fe0a0; }
+  body.ui-neon .mission-progress-num { color: var(--text-dim); }
+  body.ui-neon .missions-reset-note { color: var(--text-dim); }
+  body.ui-neon .missions-countdown { color: var(--yellow); }
 </style>
 </head>
 <body>
@@ -71,6 +89,10 @@
 
 <script src="engine.js"></script>
 <script>
+try {
+  if (localStorage.getItem('koinzal_meta_ui_style') === 'neon') document.body.classList.add('ui-neon');
+} catch (e) {}
+
 function buildPermQuestsList() {
   const wrap = document.getElementById('permQuestsList');
   const quests = Engine.PermanentQuests.getStatus();

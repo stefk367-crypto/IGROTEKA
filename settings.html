@@ -33,6 +33,14 @@
   input[type=range] { width: 160px; accent-color: #ef6b52; }
 
 
+  .segmented { display: flex; gap: 8px; margin-top: 4px; }
+  .segmented button {
+    flex: 1; font-family: var(--font-display); font-weight: 700; font-size: 12px;
+    padding: 10px 8px; border-radius: 8px; border: 2px solid var(--line);
+    background: var(--paper-alt); color: var(--ink); cursor: pointer;
+  }
+  .segmented button.active { border-color: #ef6b52; background: #ef6b52; color: #fbf0ea; }
+
   .danger-btn {
     font-family: var(--font-display); font-weight: 700; font-size: 12.5px; padding: 10px 16px;
     background: #e2503a; color: #fbf0ea; border: none; border-radius: 8px; cursor: pointer;
@@ -66,6 +74,15 @@
   </div>
 
   <div class="panel">
+    <h2>Вигляд сторінок (Досягнення, Завдання)</h2>
+    <p class="row-label" style="margin-bottom:10px;">Паперовий — світлі картки, як у магазині й на полиці. Неоновий — темні картки зі світінням, як в самих іграх.</p>
+    <div class="segmented">
+      <button type="button" id="uiStylePaper">Паперовий (за замовчуванням)</button>
+      <button type="button" id="uiStyleNeon">Неоновий</button>
+    </div>
+  </div>
+
+  <div class="panel">
     <h2>Скинути прогрес</h2>
     <p class="row-label" style="margin-bottom:14px;">Обнулить монети, XP, рівень, теми, рамки, рекорди, місії й серію днів. Це незворотно.</p>
     <button class="danger-btn" id="resetBtn">Скинути весь прогрес</button>
@@ -93,6 +110,26 @@ const volumeEl = document.getElementById('volume');
 const mutedEl = document.getElementById('muted');
 volumeEl.value = Math.round(sound.volume * 100);
 mutedEl.checked = sound.muted;
+
+const uiStylePaperBtn = document.getElementById('uiStylePaper');
+const uiStyleNeonBtn = document.getElementById('uiStyleNeon');
+function renderUiStyle() {
+  let style = 'paper';
+  try { style = localStorage.getItem('koinzal_meta_ui_style') || 'paper'; } catch (e) {}
+  uiStylePaperBtn.classList.toggle('active', style !== 'neon');
+  uiStyleNeonBtn.classList.toggle('active', style === 'neon');
+}
+renderUiStyle();
+uiStylePaperBtn.addEventListener('click', () => {
+  try { localStorage.setItem('koinzal_meta_ui_style', 'paper'); } catch (e) {}
+  renderUiStyle();
+  sound.blip();
+});
+uiStyleNeonBtn.addEventListener('click', () => {
+  try { localStorage.setItem('koinzal_meta_ui_style', 'neon'); } catch (e) {}
+  renderUiStyle();
+  sound.blip();
+});
 
 volumeEl.addEventListener('input', () => {
   sound.setVolume(volumeEl.value / 100);

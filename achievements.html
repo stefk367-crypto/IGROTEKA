@@ -65,6 +65,22 @@
     text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 6px;
   }
   .badge .desc { font-size: 11.5px; color: #7a6b52; line-height: 1.5; }
+
+  /* Альтернативний темний ("неоновий") вигляд — вмикається в Налаштуваннях */
+  body.ui-neon .badge {
+    background: linear-gradient(180deg, var(--bg-panel-raised), var(--bg-panel));
+    box-shadow: 0 12px 22px -12px rgba(0,0,0,0.6);
+  }
+  body.ui-neon .badge.unlocked {
+    box-shadow: 0 0 22px -5px var(--glow, var(--yellow)), 0 12px 22px -12px rgba(0,0,0,0.65);
+  }
+  body.ui-neon .badge.unlocked:hover {
+    box-shadow: 0 0 30px -3px var(--glow, var(--yellow)), 0 16px 28px -12px rgba(0,0,0,0.7);
+  }
+  body.ui-neon .icon-wrap { background: radial-gradient(circle, rgba(255,255,255,0.05), transparent 70%); }
+  body.ui-neon .badge.unlocked .icon-wrap { background: radial-gradient(circle, var(--glow, var(--yellow)) 0%, transparent 72%); }
+  body.ui-neon .badge .name { color: var(--text); }
+  body.ui-neon .badge .desc { color: var(--text-dim); }
 </style>
 </head>
 <body>
@@ -80,6 +96,10 @@
 
 <script src="engine.js"></script>
 <script>
+try {
+  if (localStorage.getItem('koinzal_meta_ui_style') === 'neon') document.body.classList.add('ui-neon');
+} catch (e) {}
+
 const grid = document.getElementById('grid');
 const all = Engine.Achievements.all();
 const unlockedIds = new Set(Engine.Achievements.unlocked().map(a => a.id));
