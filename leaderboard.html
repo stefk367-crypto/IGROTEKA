@@ -50,6 +50,17 @@
   .row-level small { display: block; font-size: 9.5px; font-weight: 700; color: #7a6b52; text-transform: uppercase; letter-spacing: 0.05em; }
 
   .empty-note { text-align: center; color: var(--text-dim); font-size: 13px; padding: 44px 20px; line-height: 1.6; }
+
+  /* Альтернативний темний ("неоновий") вигляд — вмикається в Налаштуваннях */
+  body.ui-neon .board { background: linear-gradient(180deg, var(--bg-panel-raised), var(--bg-panel)); border: 1px solid var(--line); }
+  body.ui-neon .row { border-bottom: 1px solid var(--line); }
+  body.ui-neon .row:hover { background: rgba(255,255,255,0.04); }
+  body.ui-neon .row.me { background: rgba(240,201,59,0.12); }
+  body.ui-neon .rank { color: var(--text-dim); }
+  body.ui-neon .row-avatar { background: var(--bg-panel); }
+  body.ui-neon .row-name { color: var(--text); }
+  body.ui-neon .row-sub { color: var(--text-dim); }
+  body.ui-neon .row-level small { color: var(--text-dim); }
 </style>
 </head>
 <body>
@@ -67,6 +78,10 @@
 <script src="supabase-sync.js"></script>
 <script src="engine.js"></script>
 <script>
+try {
+  if (localStorage.getItem('koinzal_meta_ui_style') === 'neon') document.body.classList.add('ui-neon');
+} catch (e) {}
+
 Engine.mountCoinBadge(document.body, '');
 
 async function waitForSupaReady(timeoutMs) {
