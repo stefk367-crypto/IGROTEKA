@@ -71,6 +71,19 @@
   .record-row.empty .rec-val { color: #a89e8a; }
 
   .empty-note { text-align: center; color: var(--text-dim); font-size: 13px; padding: 44px 20px; line-height: 1.6; }
+
+  /* Альтернативний темний ("неоновий") вигляд — вмикається в Налаштуваннях */
+  body.ui-neon .panel { background: linear-gradient(180deg, var(--bg-panel-raised), var(--bg-panel)); color: var(--text); border: 1px solid var(--line); }
+  body.ui-neon .ring-track { stroke: var(--bg-panel); }
+  body.ui-neon .ring-avatar { background: var(--bg-panel); }
+  body.ui-neon .level-badge { border-color: var(--bg-panel-raised); }
+  body.ui-neon .rank-tag { background: var(--bg-panel); color: var(--text); }
+  body.ui-neon .level-info .xp-sub { color: var(--text-dim); }
+  body.ui-neon h2.section-title { color: var(--text); }
+  body.ui-neon .stat-box { background: var(--bg-panel); }
+  body.ui-neon .stat-box .stat-label { color: var(--text-dim); }
+  body.ui-neon .record-row { background: var(--bg-panel); }
+  body.ui-neon .record-row.empty .rec-val { color: var(--text-dim); }
 </style>
 </head>
 <body>
@@ -84,6 +97,10 @@
 <script src="supabase-sync.js"></script>
 <script src="engine.js"></script>
 <script>
+try {
+  if (localStorage.getItem('koinzal_meta_ui_style') === 'neon') document.body.classList.add('ui-neon');
+} catch (e) {}
+
 Engine.mountCoinBadge(document.body, '');
 
 const RECORD_LABELS = {

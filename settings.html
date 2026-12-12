@@ -54,6 +54,12 @@
     color: var(--text); opacity: 0; transition: all 0.25s ease; pointer-events: none;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Альтернативний темний ("неоновий") вигляд — вмикається нижче і діє одразу на цій сторінці теж */
+  body.ui-neon .panel { background: linear-gradient(180deg, var(--bg-panel-raised), var(--bg-panel)); border: 1px solid var(--line); }
+  body.ui-neon .panel h2 { color: var(--text); }
+  body.ui-neon .row-label { color: var(--text-dim); }
+  body.ui-neon .segmented button { background: var(--bg-panel); color: var(--text); }
 </style>
 </head>
 <body>
@@ -118,6 +124,7 @@ function renderUiStyle() {
   try { style = localStorage.getItem('koinzal_meta_ui_style') || 'paper'; } catch (e) {}
   uiStylePaperBtn.classList.toggle('active', style !== 'neon');
   uiStyleNeonBtn.classList.toggle('active', style === 'neon');
+  document.body.classList.toggle('ui-neon', style === 'neon');
 }
 renderUiStyle();
 uiStylePaperBtn.addEventListener('click', () => {
