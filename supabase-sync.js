@@ -341,6 +341,19 @@
       const { data, error } = await supa.from('public_stats').select('*').eq('id', id).maybeSingle();
       if (error) console.error('[koinzal] fetchPlayer failed:', error);
       return (!error && data) ? data : null;
+    },
+
+    // Місце гравця в загальному рейтингу (той самий порядок, що й на leaderboard.html) + скільки всього гравців.
+    async fetchPlayerRank(id) {
+      if (!supa) return null;
+      const { data, error } = await supa.from('public_stats')
+        .select('id')
+        .order('level', { ascending: false })
+        .order('xp', { ascending: false });
+      if (error || !data) { console.error('[koinzal] fetchPlayerRank failed:', error); return null; }
+      const idx = data.findIndex(row => row.id === id);
+      if (idx === -1) return null;
+      return { rank: idx + 1, total: data.length };
     }
   };
 

@@ -144,6 +144,7 @@ async function waitForSupaReady(timeoutMs) {
   await waitForSupaReady();
   const p = await SupaSync.fetchPlayer(id);
   if (!p) { content.innerHTML = '<div class="empty-note">Гравця не знайдено.</div>'; return; }
+  const rankInfo = await SupaSync.fetchPlayerRank(id);
 
   const rank = Engine.LevelManager.getRank(p.level);
   const prog = Engine.LevelManager.getProgress(p.xp || 0);
@@ -187,6 +188,7 @@ async function waitForSupaReady(timeoutMs) {
       <div class="level-info">
         <div class="p-name">${Engine.escapeHtml(p.name || 'Гравець')}</div>
         <div class="rank-tag">${rank.icon} ${rank.name}</div>
+        ${rankInfo ? `<div class="rank-tag">🏆 #${rankInfo.rank} з ${rankInfo.total}</div>` : ''}
         <div class="xp-line">${prog.rewardsOver ? `${prog.xp} XP всього` : `${prog.xpIntoLevel} / ${prog.xpForNext} XP до наступного рівня`}</div>
         <div class="xp-bar-track"><div class="xp-bar-fill" style="width:${prog.rewardsOver ? 100 : Math.round(prog.progress * 100)}%"></div></div>
         <div class="xp-sub">${prog.rewardsOver ? 'Максимум нагород досягнуто (100 рівень)' : `За наступний рівень — бонус +${Engine.LevelManager.rewardForLevel(prog.level + 1)} монет.`}</div>
@@ -199,6 +201,7 @@ async function waitForSupaReady(timeoutMs) {
         <div class="stat-box"><div class="stat-num">${p.xp}</div><div class="stat-label">Досвід (XP)</div></div>
         <div class="stat-box"><div class="stat-num">${p.achievements || 0}/${Engine.Achievements.all().length}</div><div class="stat-label">Досягнення</div></div>
         <div class="stat-box"><div class="stat-num">${p.coins_total || 0}</div><div class="stat-label">Зароблено за весь час</div></div>
+        <div class="stat-box"><div class="stat-num">${p.coins_now || 0}</div><div class="stat-label">Баланс зараз</div></div>
         <div class="stat-box"><div class="stat-num">${Engine.PlayTime.format(p.playtime_seconds)}</div><div class="stat-label">Час у грі</div></div>
         <div class="stat-box"><div class="stat-num">${p.themes_owned || 0}/${Object.keys(Engine.THEMES).length + Object.keys(Engine.EXCLUSIVE_THEMES).length}</div><div class="stat-label">Тем зібрано</div></div>
         <div class="stat-box"><div class="stat-num">${p.frames_owned || 0}/${Object.keys(Engine.FRAMES).length - 1}</div><div class="stat-label">Рамок зібрано</div></div>
