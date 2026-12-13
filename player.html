@@ -55,6 +55,14 @@
     font-size: 12.5px; background: var(--bg-panel); color: var(--text); padding: 4px 10px; border-radius: 999px; margin-bottom: 8px;
   }
   .level-info .xp-line { font-family: var(--font-display); font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+  .xp-bar-track {
+    margin-top: 10px; margin-bottom: 8px; height: 8px; border-radius: 999px; background: var(--paper-alt);
+    overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.15);
+  }
+  .xp-bar-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+  }
   .level-info .xp-sub { font-size: 13px; color: #6b6050; line-height: 1.5; }
 
   h2.section-title { font-family: var(--font-display); font-weight: 800; font-size: 17px; margin: 0 0 12px; }
@@ -75,6 +83,7 @@
   /* Альтернативний темний ("неоновий") вигляд — вмикається в Налаштуваннях */
   body.ui-neon .panel { background: linear-gradient(180deg, var(--bg-panel-raised), var(--bg-panel)); color: var(--text); border: 1px solid var(--line); }
   body.ui-neon .ring-track { stroke: var(--bg-panel); }
+  body.ui-neon .xp-bar-track { background: var(--bg-panel); }
   body.ui-neon .ring-avatar { background: var(--bg-panel); }
   body.ui-neon .level-badge { border-color: var(--bg-panel-raised); }
   body.ui-neon .rank-tag { background: var(--bg-panel); color: var(--text); }
@@ -179,6 +188,7 @@ async function waitForSupaReady(timeoutMs) {
         <div class="p-name">${Engine.escapeHtml(p.name || 'Гравець')}</div>
         <div class="rank-tag">${rank.icon} ${rank.name}</div>
         <div class="xp-line">${prog.rewardsOver ? `${prog.xp} XP всього` : `${prog.xpIntoLevel} / ${prog.xpForNext} XP до наступного рівня`}</div>
+        <div class="xp-bar-track"><div class="xp-bar-fill" style="width:${prog.rewardsOver ? 100 : Math.round(prog.progress * 100)}%"></div></div>
         <div class="xp-sub">${prog.rewardsOver ? 'Максимум нагород досягнуто (100 рівень)' : `За наступний рівень — бонус +${Engine.LevelManager.rewardForLevel(prog.level + 1)} монет.`}</div>
       </div>
     </div>
