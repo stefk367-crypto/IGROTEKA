@@ -12,6 +12,9 @@
 <link rel="stylesheet" href="../style.css">
 <style>
   .wrap { max-width: 700px; margin: 0 auto; padding: 32px 20px 60px; text-align: center; }
+  /* Курсор миші ховаємо на всій сторінці під час гри — інакше коли ти
+     ведеш платформу й виходиш за межі canvas, курсор "виринає" назовні. */
+  body.playing, body.playing * { cursor: none !important; }
   .page-header {
     display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
     gap: 14px; margin-bottom: 22px;
@@ -68,7 +71,7 @@
     <span class="p1" id="scoreP1">ТИ: 0</span>
     <span class="p2" id="scoreP2">КОМП'ЮТЕР: 0</span>
   </div>
-  <canvas id="board" width="640" height="400" style="cursor:none"></canvas>
+  <canvas id="board" width="640" height="400"></canvas>
   <div class="overlay-msg" id="msg"></div>
   <button class="btn" id="startBtn">Старт</button>
 
@@ -209,6 +212,7 @@ function score(who) {
 
 function endGame(won) {
   running = false;
+  document.body.classList.remove('playing');
   loop.stop();
   let earned;
   if (won) {
@@ -303,6 +307,7 @@ function start() {
   reset(Math.random() < 0.5 ? 1 : -1);
   msgEl.textContent = '';
   running = true;
+  document.body.classList.add('playing');
   if (loop) loop.stop();
   loop = new Engine.Loop(update, render);
   loop.start();
@@ -312,6 +317,7 @@ function start() {
 function stopGame() {
   if (!running) return;
   running = false;
+  document.body.classList.remove('playing');
   loop.stop();
   msgEl.textContent = 'ГРА ЗУПИНЕНА';
   document.getElementById('startBtn').textContent = 'Рестарт';
