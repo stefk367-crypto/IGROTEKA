@@ -104,7 +104,7 @@ Engine.mountFullscreenButton(document.body);
 Engine.mountCoinBadge(document.body, '../');
 
 const HOLES = 9;
-let score, running, holeState, spawnTimer, gameTimer, timeLeft;
+let score, running, holeState, spawnTimer, gameTimer, timeLeft, holeTimers;
 
 function buildHoles() {
   boardEl.innerHTML = '';
@@ -117,10 +117,18 @@ function buildHoles() {
   }
 }
 
+// Прибирає всі заплановані "сховати крота" таймери — щоб недопалок від
+// попереднього раунду (швидкий рестарт) не зіпсував стан нового раунду.
+function clearHoleTimers() {
+  if (holeTimers) holeTimers.forEach(t => { if (t) clearTimeout(t); });
+  holeTimers = Array(HOLES).fill(null);
+}
+
 function reset() {
   score = 0;
   timeLeft = 30;
   holeState = Array(HOLES).fill(false);
+  clearHoleTimers();
   document.getElementById('score').textContent = 'РАХУНОК: 0';
   document.getElementById('timeLeft').textContent = 'ЧАС: 30с';
   document.getElementById('msg').textContent = '';
@@ -136,7 +144,8 @@ function popRandom() {
   const el = boardEl.children[i];
   el.classList.add('up');
   const upTime = 700 - Math.min(400, (30-timeLeft)*12);
-  setTimeout(() => {
+  holeTimers[i] = setTimeout(() => {
+    holeTimers[i] = null;
     if (holeState[i]) {
       holeState[i] = false;
       el.classList.remove('up');
@@ -165,6 +174,7 @@ function spawnHitFx(el) {
 function hit(i) {
   if (!running || !holeState[i]) return;
   holeState[i] = false;
+  if (holeTimers[i]) { clearTimeout(holeTimers[i]); holeTimers[i] = null; }
   const el = boardEl.children[i];
   el.classList.remove('up');
   el.classList.add('hit');
@@ -193,6 +203,7 @@ function stopGame() {
   running = false;
   clearInterval(spawnTimer);
   clearInterval(gameTimer);
+  clearHoleTimers();
   document.getElementById('msg').textContent = 'ГРА ЗУПИНЕНА';
   document.getElementById('startBtn').textContent = 'Рестарт';
   Array.from(boardEl.children).forEach(el => el.classList.remove('up'));
@@ -202,6 +213,7 @@ function endGame() {
   running = false;
   clearInterval(spawnTimer);
   clearInterval(gameTimer);
+  clearHoleTimers();
   sound.win();
   const earned = Math.max(1, score);
   (window.SupaSync ? SupaSync.submitGameResult('moles', { score }) : Promise.resolve(null))
