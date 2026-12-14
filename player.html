@@ -128,6 +128,16 @@ const RECORD_LABELS = {
   puzzle15_solved:   { name: "П'ятнашки", kind: 'flag' }
 };
 
+function formatJoinDate(iso) {
+  if (!iso) return '—';
+  try {
+    const d = new Date(iso);
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    return `${dd}.${mm}.${d.getFullYear()}`;
+  } catch (e) { return '—'; }
+}
+
 async function waitForSupaReady(timeoutMs) {
   const start = Date.now();
   while (!(window.SupaSync && SupaSync.ready) && Date.now() - start < (timeoutMs || 3000)) {
@@ -200,13 +210,16 @@ async function waitForSupaReady(timeoutMs) {
         <div class="stat-box"><div class="stat-num">${p.level}</div><div class="stat-label">Рівень</div></div>
         <div class="stat-box"><div class="stat-num">${p.xp}</div><div class="stat-label">Досвід (XP)</div></div>
         <div class="stat-box"><div class="stat-num">${p.achievements || 0}/${Engine.Achievements.all().length}</div><div class="stat-label">Досягнення</div></div>
+        <div class="stat-box"><div class="stat-num">${p.coins_now || 0}</div><div class="stat-label">Монет зараз</div></div>
         <div class="stat-box"><div class="stat-num">${p.coins_total || 0}</div><div class="stat-label">Зароблено за весь час</div></div>
-        <div class="stat-box"><div class="stat-num">${p.coins_now || 0}</div><div class="stat-label">Баланс зараз</div></div>
-        <div class="stat-box"><div class="stat-num">${Engine.PlayTime.format(p.playtime_seconds)}</div><div class="stat-label">Час у грі</div></div>
+        <div class="stat-box"><div class="stat-num">${p.coins_spent || 0}</div><div class="stat-label">Витрачено за весь час</div></div>
         <div class="stat-box"><div class="stat-num">${p.themes_owned || 0}/${Object.keys(Engine.THEMES).length + Object.keys(Engine.EXCLUSIVE_THEMES).length}</div><div class="stat-label">Тем зібрано</div></div>
         <div class="stat-box"><div class="stat-num">${p.frames_owned || 0}/${Object.keys(Engine.FRAMES).length - 1}</div><div class="stat-label">Рамок зібрано</div></div>
+        <div class="stat-box"><div class="stat-num">${p.daily_streak || 0}</div><div class="stat-label">Серія входів, дн.</div></div>
+        <div class="stat-box"><div class="stat-num">${Engine.PlayTime.format(p.playtime_seconds)}</div><div class="stat-label">Час у грі</div></div>
         <div class="stat-box"><div class="stat-num">${p.sessions_ever || 0}</div><div class="stat-label">Зіграно раундів</div></div>
         <div class="stat-box"><div class="stat-num">${permDone}/${permStatus.length}</div><div class="stat-label">Постійних завдань</div></div>
+        <div class="stat-box"><div class="stat-num">${formatJoinDate(p.joined_at)}</div><div class="stat-label">Дата приєднання</div></div>
       </div>
     </div>
     <div class="panel">

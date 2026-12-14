@@ -556,6 +556,8 @@ function paintStats() {
   const permStatus = Engine.PermanentQuests.getStatus();
   const permDone = permStatus.filter(q => q.done).length;
   const u = window.SupaSync ? SupaSync.user : null;
+  let sessionsEver = 0;
+  try { sessionsEver = Number(localStorage.getItem('koinzal_sessions_ever') || 0); } catch (e) {}
 
   const stats = [
     { num: Engine.CoinBank.get(), label: 'Монет зараз' },
@@ -566,6 +568,7 @@ function paintStats() {
     { num: `${framesOwned}/${framesTotal}`, label: 'Рамок зібрано' },
     { num: streak, label: 'Серія входів, дн.' },
     { num: Engine.PlayTime.formatted(), label: 'Час у грі' },
+    { num: sessionsEver, label: 'Зіграно раундів' },
     { num: `${dailyDone}/${dailyStatus.length}`, label: 'Місій сьогодні' },
     { num: `${permDone}/${permStatus.length}`, label: 'Постійних завдань' },
     { num: formatJoinDate(u), label: 'Дата приєднання' }
