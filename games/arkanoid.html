@@ -140,7 +140,11 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => keys[e.key] = false);
 
-canvas.addEventListener('mousemove', e => {
+// Слухаємо рух миші на всьому вікні, а не лише над canvas — інакше при
+// виході курсора за межі поля (а з прихованим курсором це легко не
+// помітити) платформа "застигає" на місці, бо mousemove над canvas
+// просто перестає прилітати.
+window.addEventListener('mousemove', e => {
   const rect = canvas.getBoundingClientRect();
   const scale = W / rect.width;
   const x = (e.clientX - rect.left) * scale;
