@@ -559,15 +559,30 @@
 <script src="supabase-sync.js"></script>
 <script src="engine.js"></script>
 <script>
-Engine.mountCoinBadge(document.body, '');
-
-if (Engine.RewardsBadge.hasUnseen()) {
-  const link = document.getElementById('profileNavLink');
-  const dot = document.createElement('span');
-  dot.className = 'new-reward-dot';
-  link.appendChild(dot);
+// Захист від рідкісного стану, коли engine.js з якоїсь причини (розширення
+// браузера, збій мережі) ще не встиг виконатись до цього рядка — замість
+// "Engine is not defined" і зупинки всього скрипта просто чекаємо.
+function whenEngineReady(fn) {
+  if (window.Engine) { fn(); return; }
+  let tries = 0;
+  const t = setInterval(() => {
+    tries++;
+    if (window.Engine) { clearInterval(t); fn(); }
+    else if (tries > 100) { clearInterval(t); console.error('[koinzal] engine.js не завантажився за 10с'); }
+  }, 100);
 }
-mountAuthWidget(document.getElementById('dailyBanner').parentElement);
+
+whenEngineReady(() => {
+  Engine.mountCoinBadge(document.body, '');
+
+  if (Engine.RewardsBadge.hasUnseen()) {
+    const link = document.getElementById('profileNavLink');
+    const dot = document.createElement('span');
+    dot.className = 'new-reward-dot';
+    link.appendChild(dot);
+  }
+  mountAuthWidget(document.getElementById('dailyBanner').parentElement);
+});
 
 (function() {
   const el = document.getElementById('dailyBanner');

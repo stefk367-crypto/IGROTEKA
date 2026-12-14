@@ -257,6 +257,7 @@
     </div>
     <div class="level-info">
       <div class="rank-tag" id="rankTag"></div>
+      <div class="rank-tag" id="leaderRankTag" style="display:none"></div>
       <div class="xp-line" id="xpLine">0 / 75 XP</div>
       <div class="xp-bar-track"><div class="xp-bar-fill" id="xpBarFill" style="width:0%"></div></div>
       <div class="xp-sub" id="xpSub">Грай у будь-яку гру — монети, які ти заробляєш, одночасно йдуть у досвід.</div>
@@ -351,7 +352,20 @@ function paintIdentity() {
   }
 }
 paintIdentity();
-window.addEventListener('supa-auth-change', () => { paintIdentity(); paintRingAvatar(); });
+window.addEventListener('supa-auth-change', () => { paintIdentity(); paintRingAvatar(); paintLeaderRank(); });
+
+// Місце у загальному рейтингу (той самий порядок, що й leaderboard.html) —
+// потребує логіну, бо рахується по даних у Supabase.
+async function paintLeaderRank() {
+  const tag = document.getElementById('leaderRankTag');
+  const u = window.SupaSync ? SupaSync.user : null;
+  if (!u || !window.SupaSync || typeof SupaSync.fetchPlayerRank !== 'function') { tag.style.display = 'none'; return; }
+  const info = await SupaSync.fetchPlayerRank(u.id);
+  if (!info) { tag.style.display = 'none'; return; }
+  tag.textContent = `🏆 #${info.rank} з ${info.total}`;
+  tag.style.display = '';
+}
+paintLeaderRank();
 
 const RECORD_KEYS = [
   { key: 'snake_best',        name: 'Змійка',    kind: 'high' },
