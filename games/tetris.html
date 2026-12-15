@@ -169,7 +169,7 @@
     <button data-a="left">◂</button><button data-a="rotate">↻</button><button data-a="down">▼</button><button data-a="right">▸</button><button data-a="hold">HOLD</button>
   </div>
 
-  <p class="hint">◂ ▸ рух · ▲ / пробіл поворот · ▼ м'яке падіння · Enter/Shift+↓ миттєве падіння · C — утримати фігуру</p>
+  <p class="hint">◂▸ / A·D рух · ▲ / W поворот · ▼ / S м'яке падіння · Enter/Shift+↓ миттєве падіння · C — утримати фігуру · SPACE — пауза</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -203,7 +203,7 @@ const SHAPES = {
   L: [[0,0,1],[1,1,1]]
 };
 
-let grid, current, next, holdPiece, canHold, score, level, dropMs, dropAcc, running, linesCleared;
+let grid, current, next, holdPiece, canHold, score, level, dropMs, dropAcc, running, linesCleared, paused;
 let clearingRows, clearAnimT, loop, keyState, dasTimer, dasDir;
 
 function emptyGrid() { return Array.from({length: ROWS}, () => Array(COLS).fill(null)); }
@@ -369,6 +369,7 @@ function render() {
   }
 
   particles.draw(ctx);
+  if (paused) Engine.drawPauseOverlay(ctx, COLS*CELL, ROWS*CELL);
   ctx.restore();
 
   if (!running && !clearingRows) return;
@@ -493,7 +494,7 @@ function gameOver() {
 }
 
 function update(dtSec) {
-  if (!running) return;
+  if (!running || paused) return;
   particles.update();
   shake.update();
 
@@ -532,6 +533,7 @@ function start() {
   score = 0; level = 1; linesCleared = 0; dropMs = 700; dropAcc = 0;
   holdPiece = null; canHold = true; clearingRows = null;
   dasDir = 0; dasTimer = 0;
+  paused = false;
   document.getElementById('score').textContent = 0;
   document.getElementById('level').textContent = 1;
   document.getElementById('msg').textContent = '';
@@ -560,26 +562,29 @@ dasDir = 0; dasTimer = 0;
 
 window.addEventListener('keydown', e => {
   if (!running) return;
+  if (e.key === ' ') { paused = !paused; e.preventDefault(); return; }
+  if (paused) return;
   switch (e.key) {
-    case 'ArrowLeft':
+    case 'ArrowLeft': case 'a': case 'A':
       if (dasDir !== -1) { move(-1); dasDir = -1; dasTimer = 0; }
       e.preventDefault();
       break;
-    case 'ArrowRight':
+    case 'ArrowRight': case 'd': case 'D':
       if (dasDir !== 1) { move(1); dasDir = 1; dasTimer = 0; }
       e.preventDefault();
       break;
-    case 'ArrowDown':
+    case 'ArrowDown': case 's': case 'S':
       if (e.shiftKey) hardDrop(); else softDrop();
       e.preventDefault();
       break;
-    case 'ArrowUp': case ' ': rotatePiece(); e.preventDefault(); break;
+    case 'ArrowUp': case 'w': case 'W': rotatePiece(); e.preventDefault(); break;
     case 'Enter': hardDrop(); break;
     case 'c': case 'C': doHold(); break;
   }
 });
 window.addEventListener('keyup', e => {
-  if ((e.key === 'ArrowLeft' && dasDir === -1) || (e.key === 'ArrowRight' && dasDir === 1)) {
+  if (((e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') && dasDir === -1) ||
+      ((e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') && dasDir === 1)) {
     dasDir = 0;
   }
 });

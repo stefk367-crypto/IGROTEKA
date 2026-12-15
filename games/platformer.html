@@ -121,7 +121,7 @@
     <button data-a="right">▸</button>
   </div>
 
-  <p class="hint">Керування: ◂ ▸ або A D — рух, пробіл або W — стрибок (утримуй довше — вищий стрибок). Збери всі монети, уникай падіння в прірву.</p>
+  <p class="hint">Керування: ◂ ▸ або A D — рух, ▲ або W — стрибок (утримуй довше — вищий стрибок). SPACE — пауза. Збери всі монети, уникай падіння в прірву.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -151,7 +151,7 @@ const JUMP_CUTOFF = 0.45;   // якщо відпустив стрибок ран
 const COYOTE_TIME = 0.09;   // секунд можна стрибнути вже зійшовши з платформи
 const JUMP_BUFFER = 0.12;   // секунд стрибок "запам'ятовується" до приземлення
 
-let platforms, coins, player, keys, running, lives, collected, camX, loop, particlesLayer, bgOffset;
+let platforms, coins, player, keys, running, lives, collected, camX, loop, particlesLayer, bgOffset, paused;
 
 function levelData() {
   return {
@@ -196,22 +196,25 @@ function reset() {
 
 keys = {};
 window.addEventListener('keydown', e => {
+  if (e.key === ' ') { if (running) paused = !paused; e.preventDefault(); return; }
+  if (paused) return;
   keys[e.key] = true;
-  if ([' ','ArrowUp','ArrowLeft','ArrowRight','w','a','d','W','A','D'].includes(e.key)) e.preventDefault();
+  if (['ArrowUp','ArrowLeft','ArrowRight','w','a','d','W','A','D'].includes(e.key)) e.preventDefault();
 });
 window.addEventListener('keyup', e => keys[e.key] = false);
 
 document.getElementById('touch').addEventListener('pointerdown', e => {
+  if (paused) return;
   const a = e.target.dataset.a;
   if (a === 'left') keys['ArrowLeft'] = true;
   if (a === 'right') keys['ArrowRight'] = true;
-  if (a === 'jump') keys[' '] = true;
+  if (a === 'jump') keys['ArrowUp'] = true;
 });
 document.getElementById('touch').addEventListener('pointerup', e => {
   const a = e.target.dataset.a;
   if (a === 'left') keys['ArrowLeft'] = false;
   if (a === 'right') keys['ArrowRight'] = false;
-  if (a === 'jump') keys[' '] = false;
+  if (a === 'jump') keys['ArrowUp'] = false;
 });
 
 function rectsOverlap(a, b) {
@@ -219,7 +222,7 @@ function rectsOverlap(a, b) {
 }
 
 function wantJump() {
-  return keys[' '] || keys['ArrowUp'] || keys['w'] || keys['W'];
+  return keys['ArrowUp'] || keys['w'] || keys['W'];
 }
 function wantLeft() {
   return keys['ArrowLeft'] || keys['a'] || keys['A'];
@@ -229,6 +232,7 @@ function wantRight() {
 }
 
 function update(dt) {
+  if (paused) return;
   const jumpHeld = wantJump();
 
   // --- Горизонтальний рух: акселерація + тертя, а не миттєва швидкість ---
@@ -457,12 +461,14 @@ function render() {
   ctx.restore();
 
   ctx.restore();
+  if (paused) Engine.drawPauseOverlay(ctx, W, H);
   ctx.restore();
 }
 
 function start() {
   reset();
   running = true;
+  paused = false;
   document.getElementById('startBtn').textContent = '⏹ Стоп';
   if (loop) loop.stop();
   loop = new Engine.Loop(update, render);

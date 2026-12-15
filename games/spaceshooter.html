@@ -68,7 +68,7 @@
     <button data-a="right">▸</button>
   </div>
 
-  <p class="hint">◂ ▸ або A/D — рух, пробіл — вогонь (або авто на телефоні). Збивай астероїди, уникай зіткнень.</p>
+  <p class="hint">◂ ▸ або A/D — рух, клік/утримання миші або Enter — вогонь (або авто на телефоні). SPACE — пауза. Збивай астероїди, уникай зіткнень.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -90,7 +90,7 @@ Engine.mountCoinBadge(document.body, '../');
 const SHIP_SPEED = 340, BULLET_SPEED = 520, FIRE_COOLDOWN = 0.22;
 const isTouchDevice = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
-let ship, bullets, rocks, keys, running, loop, score, lives, fireT, spawnT, spawnInterval, msgEl, autoFire;
+let ship, bullets, rocks, keys, running, loop, score, lives, fireT, spawnT, spawnInterval, msgEl, autoFire, paused, mouseFire;
 msgEl = document.getElementById('msg');
 
 function reset() {
@@ -103,29 +103,39 @@ function reset() {
   spawnT = 0;
   spawnInterval = 0.9;
   autoFire = isTouchDevice;
+  mouseFire = false;
   document.getElementById('score').textContent = 'РАХУНОК: 0';
   document.getElementById('lives').textContent = 'ЖИТТЯ: 3';
   msgEl.textContent = '';
 }
 
 keys = {};
+mouseFire = false;
 window.addEventListener('keydown', e => {
+  if (e.key === ' ') { if (running) paused = !paused; e.preventDefault(); return; }
+  if (paused) return;
   keys[e.key] = true;
-  if ([' ','ArrowLeft','ArrowRight','a','d','A','D'].includes(e.key)) e.preventDefault();
+  if (['ArrowLeft','ArrowRight','a','d','A','D','Enter'].includes(e.key)) e.preventDefault();
 });
 window.addEventListener('keyup', e => keys[e.key] = false);
 
+// Пробіл тепер лише пауза, тому для вогню (крім Enter) додаємо клік/утримання
+// миші прямо над кораблем — природно для "шутера" і не ламає клавіатуру.
+canvas.addEventListener('pointerdown', () => { if (!paused && running) mouseFire = true; });
+window.addEventListener('pointerup', () => { mouseFire = false; });
+
 document.getElementById('touch').addEventListener('pointerdown', e => {
+  if (paused) return;
   const a = e.target.dataset.a;
   if (a === 'left') keys['ArrowLeft'] = true;
   if (a === 'right') keys['ArrowRight'] = true;
-  if (a === 'fire') keys[' '] = true;
+  if (a === 'fire') mouseFire = true;
 });
 document.getElementById('touch').addEventListener('pointerup', e => {
   const a = e.target.dataset.a;
   if (a === 'left') keys['ArrowLeft'] = false;
   if (a === 'right') keys['ArrowRight'] = false;
-  if (a === 'fire') keys[' '] = false;
+  if (a === 'fire') mouseFire = false;
 });
 
 function spawnRock() {
@@ -144,12 +154,13 @@ function fire() {
 }
 
 function update(dt) {
+  if (paused) return;
   if (keys['ArrowLeft'] || keys['a'] || keys['A']) ship.x -= SHIP_SPEED * dt;
   if (keys['ArrowRight'] || keys['d'] || keys['D']) ship.x += SHIP_SPEED * dt;
   ship.x = Engine.clamp(ship.x, ship.w/2, W - ship.w/2);
 
   fireT -= dt;
-  if ((keys[' '] || autoFire) && fireT <= 0) { fire(); fireT = FIRE_COOLDOWN; }
+  if ((keys['Enter'] || mouseFire || autoFire) && fireT <= 0) { fire(); fireT = FIRE_COOLDOWN; }
 
   bullets.forEach(b => b.y += b.vy * dt);
   bullets = bullets.filter(b => b.y > -20);
@@ -301,12 +312,14 @@ function render() {
   ctx.restore();
 
   particles.draw(ctx);
+  if (paused) Engine.drawPauseOverlay(ctx, W, H);
   ctx.restore();
 }
 
 function start() {
   reset();
   running = true;
+  paused = false;
   if (loop) loop.stop();
   loop = new Engine.Loop(update, render);
   loop.start();

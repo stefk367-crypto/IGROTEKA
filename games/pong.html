@@ -80,7 +80,7 @@
     <button data-a="down">▼</button>
   </div>
 
-  <p class="hint">Керування: стрілки ▲▼ або W/S, або рухай мишею над полем. Перший до 7 очок перемагає.</p>
+  <p class="hint">Керування: стрілки ▲▼ або W/S, або рухай мишею над полем. SPACE — пауза. Перший до 7 очок перемагає.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -101,7 +101,7 @@ Engine.mountFullscreenButton(document.body);
 const PADDLE_W = 12, PADDLE_H = 78, PADDLE_SPEED = 380;
 const WIN_SCORE = 7;
 
-let p1, p2, ball, keys, running, loop, msgEl;
+let p1, p2, ball, keys, running, loop, msgEl, paused;
 msgEl = document.getElementById('msg');
 
 function reset(serveDir = 1) {
@@ -123,6 +123,8 @@ function serveBall(dir) {
 
 keys = {};
 window.addEventListener('keydown', e => {
+  if (e.key === ' ') { if (running) paused = !paused; e.preventDefault(); return; }
+  if (paused) return;
   keys[e.key] = true;
   if (['ArrowUp','ArrowDown','w','s','W','S'].includes(e.key)) e.preventDefault();
 });
@@ -133,6 +135,7 @@ window.addEventListener('keyup', e => keys[e.key] = false);
 // помітити) платформа "застигає" на місці, бо mousemove над canvas
 // просто перестає прилітати.
 window.addEventListener('mousemove', e => {
+  if (paused) return;
   const rect = canvas.getBoundingClientRect();
   const scale = H / rect.height;
   const y = (e.clientY - rect.top) * scale;
@@ -140,6 +143,7 @@ window.addEventListener('mousemove', e => {
 });
 
 document.getElementById('touch').addEventListener('pointerdown', e => {
+  if (paused) return;
   const a = e.target.dataset.a;
   if (a === 'up') keys['ArrowUp'] = true;
   if (a === 'down') keys['ArrowDown'] = true;
@@ -151,6 +155,7 @@ document.getElementById('touch').addEventListener('pointerup', e => {
 });
 
 function update(dt) {
+  if (paused) return;
   if (keys['ArrowUp'] || keys['w'] || keys['W']) p1.y -= PADDLE_SPEED * dt;
   if (keys['ArrowDown'] || keys['s'] || keys['S']) p1.y += PADDLE_SPEED * dt;
   p1.y = Engine.clamp(p1.y, 0, H - PADDLE_H);
@@ -300,6 +305,7 @@ function render() {
   ctx.restore();
 
   particles.draw(ctx);
+  if (paused) Engine.drawPauseOverlay(ctx, W, H);
   ctx.restore();
 }
 
@@ -307,6 +313,7 @@ function start() {
   reset(Math.random() < 0.5 ? 1 : -1);
   msgEl.textContent = '';
   running = true;
+  paused = false;
   document.body.classList.add('playing');
   if (loop) loop.stop();
   loop = new Engine.Loop(update, render);

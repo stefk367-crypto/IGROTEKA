@@ -55,7 +55,7 @@
   <canvas id="board" width="480" height="600"></canvas>
   <div class="overlay-msg" id="msg"></div>
   <button class="btn" id="startBtn">Старт</button>
-  <p class="hint">Клік / пробіл / тап — підліт. Пролітай крізь проміжки між трубами, не торкаючись їх.</p>
+  <p class="hint">Клік / ▲ або W / тап — підліт. SPACE — пауза. Пролітай крізь проміжки між трубами, не торкаючись їх.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -76,7 +76,7 @@ Engine.mountCoinBadge(document.body, '../');
 
 const GRAVITY = 950, FLAP = -380, PIPE_GAP = 190, PIPE_W = 78, PIPE_SPEED = 200, PIPE_INTERVAL = 1.3, MAX_FALL_SPEED = 520;
 
-let bird, pipes, score, best, running, loop, spawnT, msgEl;
+let bird, pipes, score, best, running, loop, spawnT, msgEl, paused;
 msgEl = document.getElementById('msg');
 best = 0;
 try { best = Number(localStorage.getItem('flappy_best') || 0); } catch(e) {}
@@ -92,14 +92,15 @@ function reset() {
 }
 
 function flap() {
-  if (!running) return;
+  if (!running || paused) return;
   bird.vy = FLAP;
   sound.jump();
   particles.burst(bird.x-10, bird.y+10, '#5fd0c2', 5, {speed:1.2, life:12, gravity:0.02});
 }
 
 window.addEventListener('keydown', e => {
-  if (e.key === ' ' || e.key === 'ArrowUp') { flap(); e.preventDefault(); }
+  if (e.key === ' ') { if (running) paused = !paused; e.preventDefault(); return; }
+  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { flap(); e.preventDefault(); }
 });
 canvas.addEventListener('pointerdown', flap);
 
@@ -110,6 +111,7 @@ function spawnPipe() {
 }
 
 function update(dt) {
+  if (paused) return;
   bird.vy += GRAVITY * dt;
   bird.vy = Math.min(bird.vy, MAX_FALL_SPEED);
   bird.y += bird.vy * dt;
@@ -220,12 +222,14 @@ function render() {
   ctx.restore();
 
   particles.draw(ctx);
+  if (paused) Engine.drawPauseOverlay(ctx, W, H);
   ctx.restore();
 }
 
 function start() {
   reset();
   running = true;
+  paused = false;
   if (loop) loop.stop();
   loop = new Engine.Loop(update, render);
   loop.start();

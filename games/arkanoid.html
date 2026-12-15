@@ -76,7 +76,7 @@
     <button data-a="right">▸</button>
   </div>
 
-  <p class="hint">Керування: ◂ ▸ або A/D, або рухай мишею. Пробіл — запустити м'яч. Розбий усі цеглинки.</p>
+  <p class="hint">Керування: ◂ ▸ або A/D, або рухай мишею / клік — запустити м'яч. SPACE — пауза. Розбий усі цеглинки.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -99,7 +99,7 @@ const BALL_R = 8;
 const ROWS = 5, COLS = 9, BRICK_W = 62, BRICK_H = 22, BRICK_GAP = 6, BRICK_TOP = 50;
 const ROW_COLORS = ['#ef6b52', '#f0a93b', '#5fd0c2', '#f0a93b', '#ef6b52'];
 
-let paddle, ball, bricks, keys, running, loop, lives, score, launched, msgEl;
+let paddle, ball, bricks, keys, running, loop, lives, score, launched, msgEl, paused;
 msgEl = document.getElementById('msg');
 
 function buildBricks() {
@@ -137,8 +137,9 @@ function reset() {
 
 keys = {};
 window.addEventListener('keydown', e => {
+  if (e.key === ' ') { if (running) paused = !paused; e.preventDefault(); return; }
+  if (paused) return;
   keys[e.key] = true;
-  if (e.key === ' ' && !launched) { launchBall(); e.preventDefault(); }
   if (['ArrowLeft','ArrowRight','a','d','A','D'].includes(e.key)) e.preventDefault();
 });
 window.addEventListener('keyup', e => keys[e.key] = false);
@@ -148,14 +149,16 @@ window.addEventListener('keyup', e => keys[e.key] = false);
 // помітити) платформа "застигає" на місці, бо mousemove над canvas
 // просто перестає прилітати.
 window.addEventListener('mousemove', e => {
+  if (paused) return;
   const rect = canvas.getBoundingClientRect();
   const scale = W / rect.width;
   const x = (e.clientX - rect.left) * scale;
   paddle.x = Engine.clamp(x - PADDLE_W/2, 0, W - PADDLE_W);
 });
-canvas.addEventListener('click', () => { if (!launched && running) launchBall(); });
+canvas.addEventListener('click', () => { if (!paused && !launched && running) launchBall(); });
 
 document.getElementById('touch').addEventListener('pointerdown', e => {
+  if (paused) return;
   const a = e.target.dataset.a;
   if (a === 'left') keys['ArrowLeft'] = true;
   if (a === 'right') keys['ArrowRight'] = true;
@@ -176,6 +179,7 @@ function launchBall() {
 }
 
 function update(dt) {
+  if (paused) return;
   if (keys['ArrowLeft'] || keys['a'] || keys['A']) paddle.x -= PADDLE_SPEED * dt;
   if (keys['ArrowRight'] || keys['d'] || keys['D']) paddle.x += PADDLE_SPEED * dt;
   paddle.x = Engine.clamp(paddle.x, 0, W - PADDLE_W);
@@ -336,6 +340,7 @@ function render() {
   ctx.restore();
 
   particles.draw(ctx);
+  if (paused) Engine.drawPauseOverlay(ctx, W, H);
   ctx.restore();
 }
 
@@ -343,6 +348,7 @@ function start() {
   reset();
   msgEl.textContent = '';
   running = true;
+  paused = false;
   document.body.classList.add('playing');
   if (loop) loop.stop();
   loop = new Engine.Loop(update, render);

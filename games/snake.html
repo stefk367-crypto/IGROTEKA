@@ -331,8 +331,9 @@ window.addEventListener('keydown', e => {
     case 'ArrowDown': case 's': case 'S': setDir(0, 1); break;
     case 'ArrowLeft': case 'a': case 'A': setDir(-1, 0); break;
     case 'ArrowRight': case 'd': case 'D': setDir(1, 0); break;
-    case 'p': case 'P': case 'Escape':
+    case 'p': case 'P': case 'Escape': case ' ':
       if (loop && loop.running) { paused = !paused; }
+      e.preventDefault();
       break;
   }
 });
