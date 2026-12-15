@@ -155,6 +155,24 @@ function lerp(a, b, t) { return a + (b - a) * t; }
 function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
 function aabb(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
 
+// Єдиний вигляд напису "ПАУЗА" на canvas-іграх — щоб усюди виглядало
+// однаково, а не кожна гра малювала своє затемнення й шрифт.
+function drawPauseOverlay(ctx, w, h, label) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,14,13,0.6)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.font = '800 30px Manrope, sans-serif';
+  ctx.fillStyle = '#f4ede0';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0,0,0,0.6)';
+  ctx.shadowBlur = 8;
+  ctx.fillText('⏸ ПАУЗА', w / 2, h / 2 - 12);
+  ctx.font = '700 13px Manrope, sans-serif';
+  ctx.fillText(label || 'SPACE — продовжити', w / 2, h / 2 + 20);
+  ctx.restore();
+}
+
 // Екранування тексту, що приходить з OAuth-профілю гравця (ім'я, нік) перед
 // вставкою через innerHTML — без цього гравець міг би вписати <img onerror=...>
 // у своє ім'я на GitHub/Google і виконати код у БУДЬ-КОГО, хто відкриє рейтинг
@@ -898,7 +916,7 @@ const ACHIEVEMENTS = [
   { id: 'flappy_25',    name: 'Ас неба',        icon: '🦅', desc: 'Рахунок 25+ у Літайлику',          check: () => safeNum('flappy_best') >= 25 },
   { id: 'simon_5',      name: "Пам'ять-майстер",icon: '🧠', desc: '5+ раундів у Саймоні',             check: () => safeNum('simon_best') >= 5 },
   { id: 'simon_10',     name: "Залізна пам'ять",icon: '🧩', desc: '10+ раундів у Саймоні',            check: () => safeNum('simon_best') >= 10 },
-  { id: '1024_tile',    name: 'На півшляху',    icon: '🎴', desc: 'Дійти до плитки 1024',             check: () => safeNum('1024_tile_reached') >= 1 },
+  { id: '1024_tile',    name: 'На півшляху',    icon: '🎯', desc: 'Дійти до плитки 1024',             check: () => safeNum('1024_tile_reached') >= 1 },
   { id: '2048_tile',    name: 'Зібрав 2048',    icon: '🀄', desc: 'Дійти до плитки 2048',             check: () => safeNum('2048_tile_reached') >= 1 },
   { id: '4096_tile',    name: 'За межами 2048', icon: '🎆', desc: 'Дійти до плитки 4096',             check: () => safeNum('4096_tile_reached') >= 1 },
   { id: 'pong_5wins',   name: 'Король ракетки', icon: '🏓', desc: 'Перемогти комп\u2019ютер у Понг 5 разів', check: () => safeNum('pong_wins') >= 5 },
@@ -1207,4 +1225,4 @@ const PlayTime = {
   }, TICK_SECONDS * 1000);
 })();
 
-window.Engine = { SoundFX, Particles, ScreenShake, Loop, lerp, clamp, aabb, escapeHtml, safeAvatarImg, mountMuteButton, mountFullscreenButton, mountCoinBadge, CoinBank, THEMES, EXCLUSIVE_THEMES, ThemeManager, FRAMES, FrameManager, LEVEL_REWARDS, DailyBonus, DailyMissions, PermanentQuests, Achievements, LevelManager, XpBooster, XpExchange, RewardsBadge, PlayTime, checkRewards };
+window.Engine = { SoundFX, Particles, ScreenShake, Loop, lerp, clamp, aabb, escapeHtml, safeAvatarImg, mountMuteButton, mountFullscreenButton, mountCoinBadge, CoinBank, THEMES, EXCLUSIVE_THEMES, ThemeManager, FRAMES, FrameManager, LEVEL_REWARDS, DailyBonus, DailyMissions, PermanentQuests, Achievements, LevelManager, XpBooster, XpExchange, RewardsBadge, PlayTime, checkRewards, drawPauseOverlay };
