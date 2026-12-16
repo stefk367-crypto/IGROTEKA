@@ -169,7 +169,7 @@ function drawPauseOverlay(ctx, w, h, label) {
   ctx.shadowBlur = 8;
   ctx.fillText('⏸ ПАУЗА', w / 2, h / 2 - 12);
   ctx.font = '700 13px Manrope, sans-serif';
-  ctx.fillText(label || 'SPACE — продовжити', w / 2, h / 2 + 20);
+  ctx.fillText(label || 'P — продовжити', w / 2, h / 2 + 20);
   ctx.restore();
 }
 
