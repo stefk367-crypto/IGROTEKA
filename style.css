@@ -58,6 +58,20 @@ body::after {
 
 a { color: inherit; text-decoration: none; }
 
+/* Ігрові canvas мають фіксовану роздільну здатність (640×440 і т.п.) в
+   атрибутах width/height — це внутрішня "сітка" гри, її займати не можна.
+   Але без цього правила canvas на мобільному екрані просто вилазив за
+   межі екрана замість того, щоб стиснутись. max-width тут стискає лише
+   показ (CSS-пікселі), внутрішня система координат гри не змінюється —
+   JS завжди перераховує координати миші/тача через getBoundingClientRect(). */
+canvas {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  touch-action: none;
+}
+
 ::selection { background: var(--magenta); color: var(--bg); }
 
 a:focus-visible,
