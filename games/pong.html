@@ -80,7 +80,7 @@
     <button data-a="down">▼</button>
   </div>
 
-  <p class="hint">Керування: стрілки ▲▼ або W/S, або рухай мишею над полем. SPACE — пауза. Перший до 7 очок перемагає.</p>
+  <p class="hint">Керування: стрілки ▲▼ або W/S, або рухай мишею над полем. P — пауза. Перший до 7 очок перемагає.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -123,7 +123,7 @@ function serveBall(dir) {
 
 keys = {};
 window.addEventListener('keydown', e => {
-  if (e.key === ' ') { if (running) paused = !paused; e.preventDefault(); return; }
+  if (e.key === 'p' || e.key === 'P') { if (running) paused = !paused; e.preventDefault(); return; }
   if (paused) return;
   keys[e.key] = true;
   if (['ArrowUp','ArrowDown','w','s','W','S'].includes(e.key)) e.preventDefault();

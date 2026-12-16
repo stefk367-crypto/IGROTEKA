@@ -76,7 +76,7 @@
     <button data-a="right">▸</button>
   </div>
 
-  <p class="hint">Керування: ◂ ▸ або A/D, або рухай мишею / клік — запустити м'яч. SPACE — пауза. Розбий усі цеглинки.</p>
+  <p class="hint">Керування: ◂ ▸ або A/D, або рухай мишею. Пробіл / клік — запустити м'яч. P — пауза. Розбий усі цеглинки.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -137,9 +137,10 @@ function reset() {
 
 keys = {};
 window.addEventListener('keydown', e => {
-  if (e.key === ' ') { if (running) paused = !paused; e.preventDefault(); return; }
+  if (e.key === 'p' || e.key === 'P') { if (running) paused = !paused; e.preventDefault(); return; }
   if (paused) return;
   keys[e.key] = true;
+  if (e.key === ' ' && !launched) { launchBall(); e.preventDefault(); }
   if (['ArrowLeft','ArrowRight','a','d','A','D'].includes(e.key)) e.preventDefault();
 });
 window.addEventListener('keyup', e => keys[e.key] = false);

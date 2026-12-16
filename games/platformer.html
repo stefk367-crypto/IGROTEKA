@@ -121,7 +121,7 @@
     <button data-a="right">▸</button>
   </div>
 
-  <p class="hint">Керування: ◂ ▸ або A D — рух, ▲ або W — стрибок (утримуй довше — вищий стрибок). SPACE — пауза. Збери всі монети, уникай падіння в прірву.</p>
+  <p class="hint">Керування: ◂ ▸ або A D — рух, пробіл / ▲ / W — стрибок (утримуй довше — вищий стрибок). P — пауза. Збери всі монети, уникай падіння в прірву.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -196,10 +196,10 @@ function reset() {
 
 keys = {};
 window.addEventListener('keydown', e => {
-  if (e.key === ' ') { if (running) paused = !paused; e.preventDefault(); return; }
+  if (e.key === 'p' || e.key === 'P') { if (running) paused = !paused; e.preventDefault(); return; }
   if (paused) return;
   keys[e.key] = true;
-  if (['ArrowUp','ArrowLeft','ArrowRight','w','a','d','W','A','D'].includes(e.key)) e.preventDefault();
+  if ([' ','ArrowUp','ArrowLeft','ArrowRight','w','a','d','W','A','D'].includes(e.key)) e.preventDefault();
 });
 window.addEventListener('keyup', e => keys[e.key] = false);
 
@@ -208,13 +208,13 @@ document.getElementById('touch').addEventListener('pointerdown', e => {
   const a = e.target.dataset.a;
   if (a === 'left') keys['ArrowLeft'] = true;
   if (a === 'right') keys['ArrowRight'] = true;
-  if (a === 'jump') keys['ArrowUp'] = true;
+  if (a === 'jump') keys[' '] = true;
 });
 document.getElementById('touch').addEventListener('pointerup', e => {
   const a = e.target.dataset.a;
   if (a === 'left') keys['ArrowLeft'] = false;
   if (a === 'right') keys['ArrowRight'] = false;
-  if (a === 'jump') keys['ArrowUp'] = false;
+  if (a === 'jump') keys[' '] = false;
 });
 
 function rectsOverlap(a, b) {
@@ -222,7 +222,7 @@ function rectsOverlap(a, b) {
 }
 
 function wantJump() {
-  return keys['ArrowUp'] || keys['w'] || keys['W'];
+  return keys[' '] || keys['ArrowUp'] || keys['w'] || keys['W'];
 }
 function wantLeft() {
   return keys['ArrowLeft'] || keys['a'] || keys['A'];

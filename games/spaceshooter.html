@@ -68,7 +68,7 @@
     <button data-a="right">▸</button>
   </div>
 
-  <p class="hint">◂ ▸ або A/D — рух, клік/утримання миші або Enter — вогонь (або авто на телефоні). SPACE — пауза. Збивай астероїди, уникай зіткнень.</p>
+  <p class="hint">◂ ▸ або A/D — рух, пробіл / клік / Enter — вогонь (або авто на телефоні). P — пауза. Збивай астероїди, уникай зіткнень.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -112,10 +112,10 @@ function reset() {
 keys = {};
 mouseFire = false;
 window.addEventListener('keydown', e => {
-  if (e.key === ' ') { if (running) paused = !paused; e.preventDefault(); return; }
+  if (e.key === 'p' || e.key === 'P') { if (running) paused = !paused; e.preventDefault(); return; }
   if (paused) return;
   keys[e.key] = true;
-  if (['ArrowLeft','ArrowRight','a','d','A','D','Enter'].includes(e.key)) e.preventDefault();
+  if ([' ','ArrowLeft','ArrowRight','a','d','A','D','Enter'].includes(e.key)) e.preventDefault();
 });
 window.addEventListener('keyup', e => keys[e.key] = false);
 
@@ -160,7 +160,7 @@ function update(dt) {
   ship.x = Engine.clamp(ship.x, ship.w/2, W - ship.w/2);
 
   fireT -= dt;
-  if ((keys['Enter'] || mouseFire || autoFire) && fireT <= 0) { fire(); fireT = FIRE_COOLDOWN; }
+  if ((keys[' '] || keys['Enter'] || mouseFire || autoFire) && fireT <= 0) { fire(); fireT = FIRE_COOLDOWN; }
 
   bullets.forEach(b => b.y += b.vy * dt);
   bullets = bullets.filter(b => b.y > -20);

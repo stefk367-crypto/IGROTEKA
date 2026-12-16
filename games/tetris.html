@@ -169,7 +169,7 @@
     <button data-a="left">◂</button><button data-a="rotate">↻</button><button data-a="down">▼</button><button data-a="right">▸</button><button data-a="hold">HOLD</button>
   </div>
 
-  <p class="hint">◂▸ / A·D рух · ▲ / W поворот · ▼ / S м'яке падіння · Enter/Shift+↓ миттєве падіння · C — утримати фігуру · SPACE — пауза</p>
+  <p class="hint">◂▸ / A·D рух · ▲ / W / пробіл поворот · ▼ / S м'яке падіння · Enter/Shift+↓ миттєве падіння · C — утримати фігуру · P — пауза</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -562,7 +562,7 @@ dasDir = 0; dasTimer = 0;
 
 window.addEventListener('keydown', e => {
   if (!running) return;
-  if (e.key === ' ') { paused = !paused; e.preventDefault(); return; }
+  if (e.key === 'p' || e.key === 'P') { paused = !paused; e.preventDefault(); return; }
   if (paused) return;
   switch (e.key) {
     case 'ArrowLeft': case 'a': case 'A':
@@ -577,7 +577,7 @@ window.addEventListener('keydown', e => {
       if (e.shiftKey) hardDrop(); else softDrop();
       e.preventDefault();
       break;
-    case 'ArrowUp': case 'w': case 'W': rotatePiece(); e.preventDefault(); break;
+    case 'ArrowUp': case 'w': case 'W': case ' ': rotatePiece(); e.preventDefault(); break;
     case 'Enter': hardDrop(); break;
     case 'c': case 'C': doHold(); break;
   }

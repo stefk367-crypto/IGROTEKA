@@ -55,7 +55,7 @@
   <canvas id="board" width="480" height="600"></canvas>
   <div class="overlay-msg" id="msg"></div>
   <button class="btn" id="startBtn">Старт</button>
-  <p class="hint">Клік / ▲ або W / тап — підліт. SPACE — пауза. Пролітай крізь проміжки між трубами, не торкаючись їх.</p>
+  <p class="hint">Клік / пробіл / ▲ / W / тап — підліт. P — пауза. Пролітай крізь проміжки між трубами, не торкаючись їх.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -99,8 +99,8 @@ function flap() {
 }
 
 window.addEventListener('keydown', e => {
-  if (e.key === ' ') { if (running) paused = !paused; e.preventDefault(); return; }
-  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { flap(); e.preventDefault(); }
+  if (e.key === 'p' || e.key === 'P') { if (running) paused = !paused; e.preventDefault(); return; }
+  if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { flap(); e.preventDefault(); }
 });
 canvas.addEventListener('pointerdown', flap);
 
