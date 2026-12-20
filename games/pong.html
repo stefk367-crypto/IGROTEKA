@@ -134,7 +134,10 @@ window.addEventListener('keyup', e => keys[e.key] = false);
 // виході курсора за межі поля (а з прихованим курсором це легко не
 // помітити) платформа "застигає" на місці, бо mousemove над canvas
 // просто перестає прилітати.
-window.addEventListener('mousemove', e => {
+// pointermove — це той самий слухач, що й для миші, але Pointer Events
+// спрацьовують і на дотик теж: тепер платформу можна тягати пальцем прямо
+// по полю, а не тільки тицяти в кнопки ▲▼ знизу.
+window.addEventListener('pointermove', e => {
   if (paused) return;
   const rect = canvas.getBoundingClientRect();
   const scale = H / rect.height;
@@ -152,6 +155,9 @@ document.getElementById('touch').addEventListener('pointerup', e => {
   const a = e.target.dataset.a;
   if (a === 'up') keys['ArrowUp'] = false;
   if (a === 'down') keys['ArrowDown'] = false;
+});
+document.getElementById('touch').addEventListener('pointercancel', () => {
+  keys['ArrowUp'] = keys['ArrowDown'] = false;
 });
 
 function update(dt) {

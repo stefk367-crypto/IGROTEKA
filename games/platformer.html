@@ -216,6 +216,13 @@ document.getElementById('touch').addEventListener('pointerup', e => {
   if (a === 'right') keys['ArrowRight'] = false;
   if (a === 'jump') keys[' '] = false;
 });
+// Запобіжник: якщо палець зіслизнув із кнопки або торкання перервалось
+// (системний жест, дзвінок) — pointerup міг не прилетіти, і кнопка
+// "залипала б" натиснутою назавжди. На будь-яке скасування просто
+// відпускаємо все.
+document.getElementById('touch').addEventListener('pointercancel', () => {
+  keys['ArrowLeft'] = keys['ArrowRight'] = keys[' '] = false;
+});
 
 function rectsOverlap(a, b) {
   return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y;

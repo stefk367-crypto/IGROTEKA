@@ -123,6 +123,7 @@ window.addEventListener('keyup', e => keys[e.key] = false);
 // миші прямо над кораблем — природно для "шутера" і не ламає клавіатуру.
 canvas.addEventListener('pointerdown', () => { if (!paused && running) mouseFire = true; });
 window.addEventListener('pointerup', () => { mouseFire = false; });
+window.addEventListener('pointercancel', () => { mouseFire = false; });
 
 document.getElementById('touch').addEventListener('pointerdown', e => {
   if (paused) return;
@@ -136,6 +137,12 @@ document.getElementById('touch').addEventListener('pointerup', e => {
   if (a === 'left') keys['ArrowLeft'] = false;
   if (a === 'right') keys['ArrowRight'] = false;
   if (a === 'fire') mouseFire = false;
+});
+// Запобіжник: палець зіслизнув або торкання перервалось — pointerup міг
+// не прилетіти, кнопка "залипала б" натиснутою назавжди.
+document.getElementById('touch').addEventListener('pointercancel', () => {
+  keys['ArrowLeft'] = keys['ArrowRight'] = false;
+  mouseFire = false;
 });
 
 function spawnRock() {

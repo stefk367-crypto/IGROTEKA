@@ -598,6 +598,29 @@ document.getElementById('touch').addEventListener('click', e => {
   if (a === 'hold') doHold();
 });
 
+// Свайпи прямо по полю — звичний мобільний тетрис: вліво/вправо рух,
+// вниз — м'яке падіння, різкий свайп вниз — миттєве, тап без зсуву — поворот.
+(function enableSwipe() {
+  let sx = 0, sy = 0, moved = false;
+  const STEP = CELL * 0.9; // px зсуву пальця на один крок фігури
+  const FLICK_DOWN = 70;   // px різкого свайпу вниз для миттєвого падіння
+  canvas.addEventListener('pointerdown', e => {
+    if (!running || paused) return;
+    sx = e.clientX; sy = e.clientY; moved = false;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!running || paused) return;
+    const dx = e.clientX - sx;
+    if (Math.abs(dx) >= STEP) { move(dx > 0 ? 1 : -1); sx = e.clientX; moved = true; }
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (!running || paused) return;
+    const dy = e.clientY - sy;
+    if (dy > FLICK_DOWN) hardDrop();
+    else if (!moved && dy > -STEP && dy < STEP) rotatePiece();
+  });
+})();
+
 grid = emptyGrid();
 render();
 </script>
